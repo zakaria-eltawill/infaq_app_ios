@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+tools/discovery/.auth/
+tools/discovery/raw/
+*.xcodeproj/xcuserdata/
+DerivedData/
+build/
+tools/discovery/screens/
