@@ -48,7 +48,10 @@ struct RootView: View {
         ZStack {
             switch app.phase {
             case .launching: SplashView().transition(.opacity)
-            case .signedOut: LoginView().transition(.opacity)
+            case .signedOut: AuthRouter().transition(.opacity)
+            case .completeProfile: CompleteProfileView().transition(.opacity)
+            case .charter: CharterGateView().transition(.opacity)
+            case .onboarding: OnboardingView().transition(.opacity.combined(with: .scale(scale: 0.98)))
             case .signedIn: ShellView().transition(.opacity.combined(with: .scale(scale: 0.98)))
             }
         }
@@ -56,11 +59,30 @@ struct RootView: View {
         .environment(\.brandNamespace, brand)
         .animation(reduce ? .easeOut(duration: 0.2) : .spring(response: 0.7, dampingFraction: 0.86), value: app.phase)
         .task { await app.boot(minimumSplash: Self.splashDuration(reduce: reduce)) }
+        .onOpenURL { app.open($0) }
     }
 
     /// Let the splash intro finish (≈1.8 s) unless motion is reduced or a UI test is running.
     static func splashDuration(reduce: Bool) -> Duration {
         if ProcessInfo.processInfo.arguments.contains("-uiTestReset") { return .zero }
         return reduce ? .milliseconds(400) : .milliseconds(2100)
+    }
+}
+
+/// Signed-out routes: `/login`, `/join/:token`, `/register/:token`, `/reset/:token`.
+struct AuthRouter: View {
+    @Environment(AppState.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    var body: some View {
+        ZStack {
+            switch app.authRoute {
+            case .login: LoginView()
+            case .join(let t): JoinFlowView(token: t)
+            case .register(let t): JoinFlowView(token: t, startAtRegister: true)
+            case .reset(let t): ResetPasswordView(token: t)
+            }
+        }
+        .transition(.opacity)
+        .animation(reduce ? .easeOut(duration: 0.2) : Motion.spring, value: app.authRoute)
     }
 }

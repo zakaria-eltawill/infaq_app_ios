@@ -17,6 +17,10 @@ final class MockBackend: AuthService, CaseService, ContributionService, CircleSe
     var latency: Duration = .milliseconds(450)
     var failNext = false
     var signedIn = false
+    /// Gate states for the landing logic (`-profile incomplete` / `-profile charter`).
+    var profileComplete = true
+    var needsCharter = false
+    private var registered: (username: String, fullNameAr: String)?
 
     private func wait() async throws {
         try await Task.sleep(for: latency)
@@ -25,9 +29,57 @@ final class MockBackend: AuthService, CaseService, ContributionService, CircleSe
 
     // MARK: Auth
     var user: User {
-        User(id: "u1", username: "adam", fullNameAr: "آدم عبدالله",
-             roles: role == .member ? [.member] : [.member, role], profileComplete: true, needsCharterAcceptance: false,
-             charterVersion: 1, charterMonth: "2026-12", charterAcceptedAt: Self.date(-2), createdAt: Self.date(-3))
+        User(id: "u1", username: registered?.username ?? "adam", fullNameAr: profileComplete ? (registered?.fullNameAr ?? "آدم عبدالله") : nil,
+             roles: role == .member ? [.member] : [.member, role], profileComplete: profileComplete, needsCharterAcceptance: needsCharter,
+             charterVersion: 1, charterMonth: "2026-12", charterAcceptedAt: needsCharter ? nil : Self.date(-2), createdAt: Self.date(-3))
+    }
+
+    // Invite / reset tokens understood by the mock:
+    //   join:  any token (valid) · "expired" · "used" · "revoked" · "unknown" · "fail"
+    //   reset: any token (valid) · "expired"
+    //   usernames "adam" and "taken" are already taken.
+    func invite(token: String) async throws -> Invite {
+        try await wait()
+        switch token {
+        case "expired": throw InviteRejection(state: .expired, inviterName: "سامي الورفلي")
+        case "used": throw InviteRejection(state: .used, inviterName: "سامي الورفلي")
+        case "revoked": throw InviteRejection(state: .revoked, inviterName: "سامي الورفلي")
+        case "unknown": throw InviteRejection(state: .unknown)
+        case "fail": throw ServiceError(status: 500)
+        default: return Invite(inviterName: "سامي الورفلي", charterVersion: 1, charterMonth: "2026-12", expiresAt: Self.date(6))
+        }
+    }
+    func usernameAvailable(token: String, username: String) async -> Bool? {
+        try? await Task.sleep(for: .milliseconds(200))
+        return !["adam", "taken"].contains(username.lowercased())
+    }
+    func register(token: String, _ r: Registration, charterVersion: Int) async throws -> User {
+        try await wait()
+        if ["adam", "taken"].contains(r.username.lowercased()) { throw ServiceError(status: 409) }
+        if ["expired", "used"].contains(token) { throw ServiceError(status: 401) }
+        registered = (r.username, r.fullNameAr)
+        profileComplete = true; needsCharter = false; signedIn = true
+        return user
+    }
+    func resetInfo(token: String) async throws -> ResetInfo {
+        try await wait()
+        guard token != "expired" else { throw ServiceError(status: 410) }
+        return ResetInfo(name: "آدم عبدالله", username: "adam")
+    }
+    func resetPassword(token: String, password: String) async throws {
+        try await wait()
+        signedIn = false
+    }
+    func updateProfile(fullNameAr: String, phone: String, address: String) async throws -> User {
+        try await wait()
+        registered = (registered?.username ?? "adam", fullNameAr)
+        profileComplete = true
+        return user
+    }
+    func acceptCharter(version: Int) async throws -> User {
+        try await wait()
+        needsCharter = false
+        return user
     }
     func restoreSession() async throws -> User? { try await Task.sleep(for: .milliseconds(900)); return signedIn ? user : nil }
     func login(username: String, password: String) async throws -> User {

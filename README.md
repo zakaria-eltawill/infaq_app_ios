@@ -25,11 +25,13 @@ Set these in *Edit Scheme → Run → Arguments*. The UI tests use them too.
 |---|---|
 | `-uiTestSignedIn` | Start signed in |
 | `-uiTestEmpty` | Empty circle (no cases), like the live circle at launch |
-| `-uiTestReset` | Clear stored state (drafts, theme) |
+| `-uiTestReset` | Clear stored state (drafts, theme) and skip the splash wait. Also turns off iOS strong-password autofill, which would overwrite typed test passwords |
+| `-profile incomplete` / `charter` | Signed-in user who still has to complete their profile / sign the charter |
 | `-role COMMITTEE` / `ADMIN` / `AUDITOR` | Sign in with that role (adds the «اللجنة» tab) |
 | `-theme light` / `dark` | Force a theme |
 | `-tab cases` / `ledger` / `committee` / `me` | Open on a tab |
 | `-open case:<id>` / `notifications` / `guarantor` / `delivery:<id>` / `outcome:<id>` / `review:<id>` / `complete:<id>` | Deep entry. Mock ids: `c-focus`, `c-q1`, `c-q2`, `c-n1`, `c-g1`, `c-done`, `c-r1`, `c-r2` |
+| `-open join:<token>` / `register:<token>` / `reset:<token>` / `onboarding` | Invite, registration, password reset, onboarding. Mock tokens: any token is valid; for invites `expired`, `used`, `revoked`, `unknown` and `fail` show those states, and for reset `expired` is invalid. The usernames `adam` and `taken` are already in use |
 
 **Developer menu:** triple-tap the logo. It switches role and sample data set, makes the next request fail, and changes the theme.
 
@@ -49,6 +51,13 @@ tools/discovery/  read-only capture and SVG-export scripts used for Phase 1
 ```
 
 **Architecture.** MVVM with `@Observable`. Views get `AppState` from the environment, and AppState owns `Services`, which holds one protocol per API area (`AuthService`, `CaseService`, `ContributionService`, `CircleService`, `NotificationService`, `GuarantorService`, `CommitteeService`). `AppConfig.dataSource` chooses the implementation. Only `.mock` exists today; a live `URLSession` client will implement the same protocols (see `docs/API_CONTRACT.md`).
+
+**Landing.** Signed-out screens follow `AppState.authRoute` (login, join, register, reset). After sign-in the web's landing rule applies:
+- an incomplete profile goes to «أكمل بياناتك»
+- a pending charter goes to the charter screen, then onboarding
+- otherwise the user goes home
+
+Registering also leads to onboarding. `onOpenURL` handles `https://infaaq.ly/join/…`, `/register/…` and `/reset/…`. Those links will open the app only after the Associated Domains entitlement and the site's `apple-app-site-association` file are set up. Both need the Apple team ID.
 
 **Navigation.** A native `TabView` holds one `NavigationStack` per tab, driven by `AppState.paths`, so deep links and programmatic pops are just array edits. The completion ceremony is a full-screen cover outside the shell, as on the web.
 
@@ -93,8 +102,14 @@ The **content** (cards, colours, type, every Arabic string) follows the web app'
 xcodebuild test -project Infaq.xcodeproj -scheme Infaq -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
 
-Six flows, all against the mock:
+Twelve flows, all against the mock:
 - login validation and sign-in
+- invite → register → charter (scroll, then hold to sign) → profile → onboarding → home
+- a taken or malformed username, flagged while typing
+- an expired invite
+- completing an incomplete profile
+- signing a pending charter, then swiping onboarding in RTL
+- password reset, then back to login
 - tabs and case segments
 - the contribution sheet
 - delivery report → impact report → completion ceremony
@@ -105,6 +120,8 @@ Six flows, all against the mock:
 
 Built:
 - animated splash and login
+- invite (join), registration (account, charter with hold-to-sign, profile), password reset
+- onboarding (four screens), the charter gate and complete-profile
 - home with the contribution sheet
 - cases (queue, network, completed) and case detail
 - ledger
@@ -115,8 +132,6 @@ Built:
 - the committee board and case review (scoring and decision)
 
 Not yet ported (see `docs/SCREENS.md`):
-- join, register and reset
-- onboarding, charter acceptance and complete-profile
 - the new-case wizard and case editing
 - the network offer sheet
 - committee change and story review, emergency escalation, and publish/demote focus

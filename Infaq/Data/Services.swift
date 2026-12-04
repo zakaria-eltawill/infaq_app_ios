@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 // Service protocols (one per API area in docs/API_CONTRACT.md). Phase 2 ships mocks; `AppConfig.dataSource = .live`
 // will plug in URLSession implementations behind the same protocols.
@@ -8,6 +9,9 @@ enum DataSource { case mock, live }
 enum AppConfig {
     static var dataSource: DataSource = .mock
     static let baseURL = URL(string: "https://infaaq.ly/api/v1")!
+    /// UI tests run with `-uiTestReset`; iOS's strong-password autofill would overwrite typed test passwords.
+    static let uiTesting = ProcessInfo.processInfo.arguments.contains("-uiTestReset")
+    static var newPasswordContentType: UITextContentType? { uiTesting ? nil : .newPassword }
 }
 
 struct ServiceError: Error, Equatable { var offline = false; var status: Int? = nil; var code: String? = nil }
@@ -16,6 +20,20 @@ protocol AuthService {
     func restoreSession() async throws -> User?
     func login(username: String, password: String) async throws -> User
     func logout() async
+    /// `GET invites/{token}` — throws `InviteRejection` for used/revoked/expired/unknown, `ServiceError` otherwise.
+    func invite(token: String) async throws -> Invite
+    /// `GET invites/{token}/username-available` — nil when the check itself failed.
+    func usernameAvailable(token: String, username: String) async -> Bool?
+    /// `POST auth/register/{token}` then `POST users/me/charter-acceptance` — 409 taken, 401 invite used/expired.
+    func register(token: String, _ r: Registration, charterVersion: Int) async throws -> User
+    /// `GET auth/password-reset/{token}` — throws when the link is invalid.
+    func resetInfo(token: String) async throws -> ResetInfo
+    /// `POST auth/password-reset/{token}` — 410 invalid, 429 throttled.
+    func resetPassword(token: String, password: String) async throws
+    /// `PUT users/me/profile`
+    func updateProfile(fullNameAr: String, phone: String, address: String) async throws -> User
+    /// `POST users/me/charter-acceptance`
+    func acceptCharter(version: Int) async throws -> User
 }
 protocol CaseService {
     func focus() async throws -> CaseItem?

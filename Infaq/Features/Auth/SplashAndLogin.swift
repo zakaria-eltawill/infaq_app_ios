@@ -1,12 +1,5 @@
 import SwiftUI
 
-/// Phone auth header (`Zr`).
-struct AuthHeader: View {
-    var body: some View {
-        HStack { LogoInline(); Spacer() }.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 4)
-    }
-}
-
 /// Text field (`z`): label 15 semibold, 52 box, focus/error borders, helper/error 13.
 struct InfaqField<Trailing: View>: View {
     let label: String
@@ -37,7 +30,6 @@ struct InfaqField<Trailing: View>: View {
                     if secure { SecureField("", text: $text, prompt: prompt) } else { TextField("", text: $text, prompt: prompt) }
                 }
                 .font(Typo.body(16)).foregroundStyle(Palette.ink)
-                .multilineTextAlignment(.leading)
                 .environment(\.layoutDirection, ltr ? .leftToRight : .rightToLeft)
                 .multilineTextAlignment(ltr ? .trailing : .leading)   // web: dir=ltr + text-right
                 .keyboardType(keyboard).textContentType(contentType)

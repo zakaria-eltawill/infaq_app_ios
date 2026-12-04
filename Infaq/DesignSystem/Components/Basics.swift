@@ -242,21 +242,22 @@ struct AyahFrame: View {
 struct StepBar: View {
     let labels: [String]
     let current: Int   // 1-based
+    var label = ""     // web `aria-label` of the list, e.g. «خطوات الانضمام»
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             ForEach(Array(labels.enumerated()), id: \.offset) { i, label in
                 let n = i + 1
                 VStack(alignment: .leading, spacing: 8) {
                     RoundedRectangle(cornerRadius: 2).fill(n <= current ? Palette.accent : Palette.edge.opacity(0.45)).frame(height: 3)
-                    Text(labels.count > 4 && n != current ? "\(n)" : "\(n) · \(label)")
+                    Text(verbatim: labels.count > 4 && n != current ? "\(n)" : "\(n) · \(label)")
                         .font(Typo.body(13, n == current ? .semibold : .medium))
                         .foregroundStyle(n == current ? Palette.accent : Palette.faint).monospacedDigit().lineLimit(1)
                 }
                 .frame(maxWidth: .infinity)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("الخطوة \(current) من \(labels.count)")
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(verbatim: label))
     }
 }
 
@@ -270,6 +271,7 @@ struct PagerDots: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: index)
-        .accessibilityLabel("الشاشة \(index + 1) من \(count)")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "الشاشة \(index + 1) من \(count)"))
     }
 }

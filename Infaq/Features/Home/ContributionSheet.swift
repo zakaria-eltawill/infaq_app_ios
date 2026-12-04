@@ -53,7 +53,7 @@ struct ContributionSheet: View {
                     .accessibilityLabel("إغلاق")
                 }
             }
-            StepBar(labels: ["الطريقة", "التفاصيل", "التأكيد"], current: step)
+            StepBar(labels: ["الطريقة", "التفاصيل", "التأكيد"], current: step, label: "الخطوة \(step) من 3")
         }
         .padding(.horizontal, 20).padding(.top, 28).padding(.bottom, 20)
     }

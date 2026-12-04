@@ -34,6 +34,14 @@ enum Fmt {
         return "\(c.day!) \(months[c.month! - 1])"
     }
     /// Arabic-Indic / Persian digits and «٫» → Western, for parsing typed amounts.
+    /// First name (`fi`): the first word, or the first two when the first is عبد/أبو/ابو/أم/ام
+    /// or the second is الدين/الله/الإسلام/الاسلام.
+    static func firstName(_ full: String) -> String {
+        let w = full.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard let a = w.first else { return "" }
+        if w.count > 1, ["عبد", "أبو", "ابو", "أم", "ام"].contains(a) || ["الدين", "الله", "الإسلام", "الاسلام"].contains(w[1]) { return "\(a) \(w[1])" }
+        return a
+    }
     static func westernDigits(_ s: String) -> String {
         String(s.map { ch -> Character in
             if let v = ch.unicodeScalars.first?.value, (0x0660...0x0669).contains(v) || (0x06F0...0x06F9).contains(v) {

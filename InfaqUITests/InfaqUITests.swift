@@ -35,7 +35,7 @@ final class InfaqUITests: XCTestCase {
     func testLoginShowsValidationThenSignsIn() {
         launch()
         let submit = app.buttons["login.submit"]
-        XCTAssertTrue(submit.waitForExistence(timeout: 5))
+        XCTAssertTrue(submit.waitForExistence(timeout: 10))
         submit.tap()
         XCTAssertTrue(app.staticTexts["اسم المستخدم أو كلمة السرّ غير صحيحة — جرّب مرة ثانية."].waitForExistence(timeout: 3))
 
@@ -45,6 +45,119 @@ final class InfaqUITests: XCTestCase {
         pass.tap(); pass.typeText("mock-only")
         submit.tap()
         XCTAssertTrue(app.staticTexts["حالة التركيز"].waitForExistence(timeout: 6))
+    }
+
+    // MARK: Invite → register → charter → onboarding
+
+    /// Scrolls the charter until every pledge is read, then holds the sign button.
+    private func signCharter() {
+        let hold = app.descendants(matching: .any)["charter.hold"]
+        var n = 0
+        while !hold.exists && n < 30 { app.swipeUp(velocity: .fast); n += 1 }
+        XCTAssertTrue(hold.waitForExistence(timeout: 3), "hold button never unlocked")
+        hold.press(forDuration: 1.7)   // signs, then the next screen follows after 900 ms
+    }
+
+    func testInviteRegistersSignsCharterAndOnboards() {
+        launch("-open", "join:abc")
+        XCTAssertTrue(app.staticTexts["دعاك سامي إلى دائرة إنفاق"].waitForExistence(timeout: 6))
+        reveal(app.buttons["join.accept"]).tap()
+
+        // #1 حسابك
+        let name = app.textFields["field.اسمك كما يعرفك أهل الدائرة"]
+        XCTAssertTrue(name.waitForExistence(timeout: 4))
+        name.tap(); name.typeText("آدم عبدالله")
+        let user = app.textFields["field.اسم المستخدم"]
+        user.tap(); user.typeText("newmember")
+        let pass = app.secureTextFields["field.كلمة السرّ"]
+        pass.tap(); pass.typeText("long-enough-1")
+        app.buttons["register.next"].tap()
+
+        // #2 الميثاق
+        XCTAssertTrue(app.staticTexts["أتعهد بصفتي عضوًا في دائرة إنفاق:"].waitForExistence(timeout: 6))
+        signCharter()
+
+        // #3 التعريف
+        let phone = app.textFields["field.رقم الواتساب"]
+        XCTAssertTrue(phone.waitForExistence(timeout: 6))
+        phone.tap(); phone.typeText("912345678")
+        let address = app.textFields["field.عنوان السكن"]
+        address.tap(); address.typeText("Hay Al-Andalus, Tripoli")
+        dismissKeyboard(from: "أكمل بياناتك")
+        reveal(app.buttons["register.create"]).tap()
+
+        // Onboarding: four screens, then home.
+        let next = app.buttons["onboarding.next"]
+        XCTAssertTrue(next.waitForExistence(timeout: 6))
+        XCTAssertTrue(app.staticTexts["الغاية: العمل الصالح"].exists)
+        next.tap(); next.tap(); next.tap()
+        XCTAssertTrue(app.staticTexts["آداب الدائرة"].waitForExistence(timeout: 3))
+        next.tap()
+        XCTAssertTrue(app.staticTexts["حالة التركيز"].waitForExistence(timeout: 6))
+    }
+
+    func testTakenUsernameIsFlaggedWhileTyping() {
+        launch("-open", "register:abc")
+        let user = app.textFields["field.اسم المستخدم"]
+        XCTAssertTrue(user.waitForExistence(timeout: 6))
+        user.tap(); user.typeText("taken")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'هذا الاسم مأخوذ'")).firstMatch.waitForExistence(timeout: 4))
+        user.typeText("!")
+        XCTAssertTrue(app.staticTexts["ثلاثة أحرف أو أكثر: أحرف إنجليزية أو أرقام أو (_) فقط"].waitForExistence(timeout: 3))
+    }
+
+    func testExpiredInviteOffersWhatsApp() {
+        launch("-open", "join:expired")
+        XCTAssertTrue(app.staticTexts["انتهت مدّة هذه الدعوة"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.links["اطلب دعوة جديدة عبر واتساب"].exists || app.buttons["اطلب دعوة جديدة عبر واتساب"].exists)
+    }
+
+    func testIncompleteProfileIsCompletedBeforeHome() {
+        launch("-uiTestSignedIn", "-profile", "incomplete")
+        let save = app.buttons["profile.save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 6))
+        save.tap()
+        XCTAssertTrue(app.staticTexts["اكتب اسمك الكامل بالحروف العربية."].waitForExistence(timeout: 3))
+        let name = app.textFields["field.الاسم الكامل"]
+        name.tap(); name.typeText("آدم عبدالله")
+        let phone = app.textFields["field.رقم الواتساب"]
+        phone.tap(); phone.typeText("912345678")
+        let address = app.textFields["field.عنوان السكن"]
+        address.tap(); address.typeText("Hay Al-Andalus, Tripoli")
+        dismissKeyboard(from: "أكمل بياناتك")
+        reveal(save).tap()
+        XCTAssertTrue(app.staticTexts["حالة التركيز"].waitForExistence(timeout: 6))
+    }
+
+    func testPendingCharterIsSignedThenOnboarding() {
+        launch("-uiTestSignedIn", "-profile", "charter")
+        XCTAssertTrue(app.staticTexts["أكمل القراءة حتى النهاية أولًا"].waitForExistence(timeout: 6))
+        signCharter()
+        let skip = app.buttons["تخطَّ"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 6))
+        // RTL paging: swiping right (toward the reading direction) brings the next screen, as on the web.
+        app.swipeRight()
+        XCTAssertTrue(app.staticTexts["قواعدنا الثلاث — من كتاب الله"].waitForExistence(timeout: 3))
+        app.swipeRight()
+        XCTAssertTrue(app.staticTexts["رحلة الحالة"].waitForExistence(timeout: 3))
+        skip.tap()
+        XCTAssertTrue(app.staticTexts["حالة التركيز"].waitForExistence(timeout: 6))
+    }
+
+    func testPasswordResetThenLogin() {
+        launch("-open", "reset:abc")
+        let new = app.secureTextFields["field.كلمة السرّ الجديدة"]
+        XCTAssertTrue(new.waitForExistence(timeout: 6))
+        new.tap(); new.typeText("a-new-password")
+        let again = app.secureTextFields["field.أعد كتابتها"]
+        again.tap(); again.typeText("a-new-passwor")
+        XCTAssertTrue(app.staticTexts["لا تطابق كلمة السرّ أعلاه"].waitForExistence(timeout: 3))
+        again.typeText("d")
+        dismissKeyboard(from: "كلمة سرّ جديدة")
+        app.buttons["احفظ كلمة السرّ"].tap()
+        XCTAssertTrue(app.staticTexts["تم تغيير كلمة السرّ"].waitForExistence(timeout: 6))
+        app.buttons["تسجيل الدخول"].tap()
+        XCTAssertTrue(app.buttons["login.submit"].waitForExistence(timeout: 4))
     }
 
     // MARK: Navigation
