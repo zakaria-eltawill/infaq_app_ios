@@ -80,16 +80,18 @@ struct SplashView: View {
             try? await Task.sleep(for: .milliseconds(ms))
             withAnimation(anim, change)
         }
-        await at(120, .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.5)) { stem = true }
-        for _ in 0..<3 { await at(120, Motion.bouncy) { pairs += 1 } }
-        await at(140, .spring(response: 0.45, dampingFraction: 0.55)) { tip = true }
-        withAnimation(.easeOut(duration: 0.5)) { glow = true }
-        await at(160, Motion.riseIn) { word = true }
-        await at(140, .timingCurve(0.16, 1, 0.3, 1, duration: 0.7)) { latin = true }
-        await at(500, .easeOut(duration: 0.3)) { dots = true }
+        // Paced so each beat reads on its own (≈2.4 s to the full lockup), then it holds.
+        await at(250, .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.7)) { stem = true }
+        await at(450, Motion.bouncy) { pairs = 1 }
+        for _ in 0..<2 { await at(220, Motion.bouncy) { pairs += 1 } }
+        await at(300, .spring(response: 0.5, dampingFraction: 0.55)) { tip = true }
+        withAnimation(.easeOut(duration: 0.6)) { glow = true }
+        await at(350, .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.6)) { word = true }
+        await at(250, .timingCurve(0.16, 1, 0.3, 1, duration: 0.9)) { latin = true }
+        await at(600, .easeOut(duration: 0.4)) { dots = true }
         pulse = true
-        try? await Task.sleep(for: .milliseconds(700))
-        withAnimation(.easeOut(duration: 1.0)) { glow = false }
+        try? await Task.sleep(for: .milliseconds(900))
+        withAnimation(.easeOut(duration: 1.2)) { glow = false }
     }
 }
 

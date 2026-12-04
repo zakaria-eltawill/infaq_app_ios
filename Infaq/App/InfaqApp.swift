@@ -62,10 +62,11 @@ struct RootView: View {
         .onOpenURL { app.open($0) }
     }
 
-    /// Let the splash intro finish (≈1.8 s) unless motion is reduced or a UI test is running.
+    /// The splash intro builds for ≈3.2 s, then the full lockup holds for about a second before moving on.
+    /// Shorter with Reduce Motion (everything is shown at once); skipped in UI tests.
     static func splashDuration(reduce: Bool) -> Duration {
         if ProcessInfo.processInfo.arguments.contains("-uiTestReset") { return .zero }
-        return reduce ? .milliseconds(400) : .milliseconds(2100)
+        return reduce ? .milliseconds(1500) : .milliseconds(4300)
     }
 }
 
