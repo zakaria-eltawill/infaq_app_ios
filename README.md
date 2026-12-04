@@ -144,4 +144,5 @@ Screens that aren't built show a developer-only `TODO` marker. They contain no p
 
 - The mock's case texts and names are **sample data** written for development. They are not copied from the live site.
 - Captures of the live account in `tools/discovery/screens/` are git-ignored because they contain real case text.
+- The live site's own code and icons, and the Thmanyah font files, are kept locally for reference and are not published. The paths are in `.gitignore`. The app doesn't need them to build.
 - No credentials are stored anywhere in this repository.
