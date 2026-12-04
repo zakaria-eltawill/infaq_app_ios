@@ -1,0 +1,66 @@
+import SwiftUI
+
+@main
+struct InfaqApp: App {
+    @State private var app = AppState()
+
+    init() { Self.configurePlatformChrome() }
+
+    /// UIKit-backed chrome (nav bar, tab bar) must also be RTL and use the brand faces.
+    /// Only text attributes are set — backgrounds stay system so iOS 26 keeps Liquid Glass + scroll-edge effects.
+    private static func configurePlatformChrome() {
+        UIView.appearance().semanticContentAttribute = .forceRightToLeft
+        func display(_ size: CGFloat, _ w: UIFont.Weight) -> UIFont {
+            let d = UIFontDescriptor(fontAttributes: [.family: "Markazi Text", .traits: [UIFontDescriptor.TraitKey.weight: w]])
+            return UIFont(descriptor: d, size: size)
+        }
+        func body(_ size: CGFloat, _ w: UIFont.Weight) -> UIFont {
+            let d = UIFontDescriptor(fontAttributes: [.family: "Noto Sans Arabic", .traits: [UIFontDescriptor.TraitKey.weight: w]])
+            return UIFont(descriptor: d, size: size)
+        }
+        let emph = UIColor(Palette.emph)
+        let nav = UINavigationBar.appearance()
+        nav.largeTitleTextAttributes = [.font: display(34, .semibold), .foregroundColor: emph]
+        nav.titleTextAttributes = [.font: display(21, .semibold), .foregroundColor: emph]
+        let item = UITabBarItem.appearance()
+        item.setTitleTextAttributes([.font: body(11, .medium)], for: .normal)
+        item.setTitleTextAttributes([.font: body(11, .semibold)], for: .selected)
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environment(app)
+                .environment(\.layoutDirection, .rightToLeft)
+                .environment(\.locale, Locale(identifier: "ar"))
+                .preferredColorScheme(app.theme.scheme)
+                .tint(Palette.accent)
+        }
+    }
+}
+
+struct RootView: View {
+    @Environment(AppState.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @Namespace private var brand
+
+    var body: some View {
+        ZStack {
+            switch app.phase {
+            case .launching: SplashView().transition(.opacity)
+            case .signedOut: LoginView().transition(.opacity)
+            case .signedIn: ShellView().transition(.opacity.combined(with: .scale(scale: 0.98)))
+            }
+        }
+        // The splash symbol travels into the login header (matched geometry) on this spring.
+        .environment(\.brandNamespace, brand)
+        .animation(reduce ? .easeOut(duration: 0.2) : .spring(response: 0.7, dampingFraction: 0.86), value: app.phase)
+        .task { await app.boot(minimumSplash: Self.splashDuration(reduce: reduce)) }
+    }
+
+    /// Let the splash intro finish (≈1.8 s) unless motion is reduced or a UI test is running.
+    static func splashDuration(reduce: Bool) -> Duration {
+        if ProcessInfo.processInfo.arguments.contains("-uiTestReset") { return .zero }
+        return reduce ? .milliseconds(400) : .milliseconds(2100)
+    }
+}

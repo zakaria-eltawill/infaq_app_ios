@@ -1,0 +1,246 @@
+import Foundation
+import Observation
+
+/// In-memory backend for development and UI tests. Case texts are SAMPLE data written for the mock,
+/// not copy from the web app; every UI string lives in the views.
+@Observable
+final class MockBackend: AuthService, CaseService, ContributionService, CircleService, NotificationService, GuarantorService, CommitteeService {
+    static let shared = MockBackend()
+
+    enum Scenario: String, CaseIterable, Identifiable {
+        case active = "دائرة نشطة"      // focus case, queue, completed, ledger entries
+        case empty = "دائرة جديدة"      // nothing yet (matches the live circle on 2026-12-04)
+        var id: String { rawValue }
+    }
+    var scenario: Scenario = .active
+    var role: Role = .member
+    var latency: Duration = .milliseconds(450)
+    var failNext = false
+    var signedIn = false
+
+    private func wait() async throws {
+        try await Task.sleep(for: latency)
+        if failNext { failNext = false; throw ServiceError(status: 500) }
+    }
+
+    // MARK: Auth
+    var user: User {
+        User(id: "u1", username: "adam", fullNameAr: "آدم عبدالله",
+             roles: role == .member ? [.member] : [.member, role], profileComplete: true, needsCharterAcceptance: false,
+             charterVersion: 1, charterMonth: "2026-12", charterAcceptedAt: Self.date(-2), createdAt: Self.date(-3))
+    }
+    func restoreSession() async throws -> User? { try await Task.sleep(for: .milliseconds(900)); return signedIn ? user : nil }
+    func login(username: String, password: String) async throws -> User {
+        try await wait()
+        guard !username.isEmpty, !password.isEmpty else { throw ServiceError(status: 401) }
+        signedIn = true
+        return user
+    }
+    func logout() async { signedIn = false }
+
+    // MARK: Cases
+    private var all: [CaseItem] {
+        guard scenario == .active else { return [] }
+        return [Self.focusCase, Self.queue1, Self.queue2, Self.network1, Self.closed1, Self.delivering1].map { overrides[$0.id] ?? $0 }
+    }
+    /// Cases only the committee (and their guarantor) can see.
+    private var reviewCases: [CaseItem] {
+        guard scenario == .active else { return [] }
+        return [Self.review2, Self.review1].map { overrides[$0.id] ?? $0 }
+    }
+    /// In-memory writes (mock only — nothing leaves the device).
+    private var overrides: [String: CaseItem] = [:]
+    private var scored: [String: Date] = [:]
+    private var delivery: [String: (String, Date, String?)] = [:]
+    private var pendingStories: [String: String] = [:]
+    func focus() async throws -> CaseItem? { try await wait(); return all.first { $0.status == .focus } }
+    func cases() async throws -> [CaseItem] { try await wait(); return all }
+    func caseDetail(id: String) async throws -> CaseItem {
+        try await wait()
+        guard let c = (all + reviewCases).first(where: { $0.id == id }) else { throw ServiceError(status: 404) }
+        return c
+    }
+    func board() async throws -> Board {
+        try await wait()
+        let a = all
+        return Board(focus: a.filter { $0.status == .focus }, emergencyReviews: [],
+                     waiting: a.filter { $0.status == .approved && $0.track != .network },
+                     network: a.filter { $0.track == .network && $0.status == .approved },
+                     completed: a.filter { $0.status == .closed })
+    }
+
+    // MARK: Contributions
+    func mine() async throws -> [MyContribution] {
+        try await wait()
+        guard scenario == .active else { return [] }
+        return [MyContribution(id: "k1", caseId: Self.focusCase.id, caseSummary: Self.focusCase.summary, method: .bank, amount: 250,
+                               confirmedAmount: nil, isConfirmed: false, confirmer: .guarantor, createdAt: Self.date(-1), referenceCode: "INF-4K7Q")]
+    }
+
+    func contribute(caseId: String, method: ContributionMethod, amount: Double?, items: [String]) async throws -> ContributionReceipt {
+        try await wait()
+        let ref = "INF-" + String((0..<4).map { _ in "ABCDEFGHJKMNPQRSTUVWXYZ23456789".randomElement()! })
+        let own = all.first { $0.id == caseId }?.guarantorUsername == user.username
+        return ContributionReceipt(method: method, amount: amount, items: items, referenceCode: method == .inKind ? nil : ref, confirmer: own ? .committee : .guarantor)
+    }
+
+    // MARK: Circle & ledger
+    func circle() async throws -> CircleInfo {
+        try await wait()
+        return scenario == .active ? CircleInfo(membersCount: 18, gaveThisMonth: 7, month: "2026-12", daysLeft: 26)
+                                   : CircleInfo(membersCount: 4, gaveThisMonth: 0, month: "2026-12", daysLeft: 26)
+    }
+    func cycles() async throws -> [String] { try await wait(); return scenario == .active ? ["2026-12", "2026-11"] : ["2026-12"] }
+    func ledger(month: String) async throws -> Ledger {
+        try await wait()
+        guard scenario == .active else { return Ledger(month: month, isOpen: true, confirmedTotal: 0, disbursedTotal: 0, rolledOverTotal: 0, entries: [], matched: 0, mismatched: 0) }
+        let e: [LedgerEntry] = [
+            .init(id: "l1", kind: .contribution, method: .bank, date: Self.date(-1), caseSummary: Self.focusCase.summary, state: .awaitingGuarantor),
+            .init(id: "l2", kind: .contribution, method: .cash, date: Self.date(-2), caseSummary: Self.focusCase.summary, state: .confirmed),
+            .init(id: "l3", kind: .contribution, method: .inKind, date: Self.date(-3), caseSummary: Self.focusCase.summary, state: .confirmed),
+            .init(id: "l4", kind: .disbursement, method: nil, date: Self.date(-4), caseSummary: Self.closed1.summary, state: .documented),
+        ]
+        return Ledger(month: month, isOpen: month == "2026-12", confirmedTotal: 3850, disbursedTotal: 5000, rolledOverTotal: 0, entries: e, matched: 3, mismatched: 0)
+    }
+
+    // MARK: Notifications
+    func list() async throws -> [AppNotification] {
+        try await wait()
+        guard scenario == .active else { return [] }
+        return [AppNotification(id: "n1", title: "حالة تركيز جديدة", body: "نُشرت حالة التركيز لهذه الدورة.", path: "/home", readAt: nil, createdAt: Self.date(0)),
+                AppNotification(id: "n2", title: "أُكّدت مساهمتك", body: "أكّد الضامن استلام مساهمتك.", path: "/me#contributions", readAt: Self.date(-1), createdAt: Self.date(-2))]
+    }
+    func unreadCount() async throws -> Int { scenario == .active ? 1 : 0 }
+
+    // MARK: Sample data
+    static func date(_ days: Int) -> Date { Calendar.current.date(byAdding: .day, value: days, to: .now)! }
+    static let focusCase = CaseItem(id: "c-focus", status: .focus, track: .financial, category: .medical,
+        summary: "عملية جراحية لأمٍّ تعيل ثلاثة أطفال، والتأمين لا يغطي إلا جزءًا من تكلفتها. المبلغ المطلوب هو الفرق الذي بقي بعد ما جمعته العائلة بنفسها.",
+        familySize: 4, targetAmount: 8000, confirmedAmount: 3850, guarantorUsername: "sami", guarantorFullName: "سامي الورفلي", guarantorPhone: "+218910000000",
+        monthsActive: 2, contributorsCount: 7, membersCount: 18)
+    static let queue1 = CaseItem(id: "c-q1", status: .approved, track: .financial, category: .debt, summary: "دين إيجار متراكم يهدد بإخلاء أسرة من بيتها.",
+        familySize: 5, targetAmount: 4500, guarantorUsername: "huda", guarantorFullName: "هدى بن علي", queuePosition: 1, effectiveScore: 4.2, createdAt: date(-12))
+    static let queue2 = CaseItem(id: "c-q2", status: .approved, track: .inKind, category: .poorFamily, summary: "مؤونة شهرين وملابس شتوية لأسرة نازحة.",
+        familySize: 6, guarantorUsername: "omar", guarantorFullName: "عمر الفيتوري", queuePosition: 2, effectiveScore: 3.6, createdAt: date(-20))
+    static let network1 = CaseItem(id: "c-n1", status: .approved, track: .network, category: .jobSeeking, summary: "شاب أنهى دراسة المحاسبة ويبحث عن عمل في طرابلس.",
+        familySize: 1, guarantorUsername: "adam", guarantorFullName: "آدم عبدالله", createdAt: date(-9))
+    static let closed1 = CaseItem(id: "c-done", status: .closed, track: .financial, category: .medical, summary: "علاج طبيعي لطفل بعد كسر في الساق.",
+        familySize: 3, targetAmount: 5000, confirmedAmount: 5000, guarantorUsername: "huda", guarantorFullName: "هدى بن علي",
+        monthsActive: 1, contributorsCount: 11, membersCount: 18, deliveryReferenceCode: "DLV-82QX",
+        outcomeStory: "أنهى الطفل جلسات العلاج، وعاد يمشي إلى مدرسته بنفسه.", createdAt: date(-60), closedAt: date(-15))
+    static let delivering1 = CaseItem(id: "c-g1", status: .delivering, track: .financial, category: .poorFamily,
+        summary: "إيجار ثلاثة أشهر وفواتير كهرباء متأخرة لأسرة فقدت معيلها.",
+        familySize: 5, targetAmount: 3000, confirmedAmount: 3000, guarantorUsername: "adam", guarantorFullName: "آدم عبدالله",
+        monthsActive: 1, contributorsCount: 9, membersCount: 18, deliveryDueAt: date(9), createdAt: date(-40))
+    static let review1 = CaseItem(id: "c-r1", status: .underReview, track: .financial, category: .medical,
+        summary: "أب يحتاج جلسات غسيل كلى أسبوعية في مصحة خاصة بعد توقف الجهاز في المستشفى العام القريب من بيته.",
+        familySize: 4, targetAmount: 6000, guarantorUsername: "huda", guarantorFullName: "هدى بن علي", createdAt: date(-3))
+    static let review2 = CaseItem(id: "c-r2", status: .submitted, track: .financial, category: .debt,
+        summary: "دين مستحق خلال أسبوعين، وصاحبه مهدد بالحبس إن لم يُسدَّد.",
+        familySize: 3, targetAmount: 2500, guarantorUsername: "omar", guarantorFullName: "عمر الفيتوري", isEmergency: true, createdAt: date(-1))
+
+    // MARK: Guarantor (sample names are mock data)
+    private var confirmed: [String: Double?] = [:]
+    private var guarantorRows: [GuarantorContribution] {
+        let names = ["سالم", "مريم", "خالد", "فاطمة", "يوسف"]
+        let amounts: [Double?] = [500, 750, nil, 1000, 750]
+        return names.indices.map { i in
+            GuarantorContribution(id: "g\(i)", caseId: Self.delivering1.id, caseTitle: Self.delivering1.title, name: names[i],
+                method: amounts[i] == nil ? .inKind : (i % 2 == 0 ? .bank : .cash), amount: amounts[i], confirmedAmount: amounts[i],
+                items: amounts[i] == nil ? ["بطانيات", "مدفأة"] : [], status: .confirmed, viewerCanConfirm: true, confirmer: .guarantor,
+                createdAt: Self.date(-20 + i * 2), referenceCode: i % 2 == 0 ? "INF-\(4200 + i)" : nil)
+        }
+    }
+    func guarantees() async throws -> [Guarantee] {
+        try await wait()
+        let mine = all.filter { $0.guarantorUsername == user.username }
+        return mine.map { c in
+            Guarantee(c: c,
+                      contributions: c.id == Self.delivering1.id ? guarantorRows : [],
+                      offers: c.id == Self.network1.id ? [
+                        Offer(id: "o1", name: "نادية الترهوني", phone: "+218920000001",
+                              text: "مكتبنا يبحث عن محاسب مبتدئ. يرسل سيرته وأرتّب له مقابلة الأسبوع القادم.", createdAt: Self.date(-1)),
+                        Offer(id: "o2", name: "إبراهيم", phone: nil, text: "أعرف شركة توظّف خريجين جددًا، أقدر أعرّفه على مديرها.", createdAt: Self.date(-4)),
+                      ] : [])
+        }
+    }
+    func bankAccount() async throws -> BankAccount? {
+        try await wait()
+        return BankAccount(bankName: "مصرف الجمهورية", holderName: "آدم عبدالله", accountNumber: "0012345678901", iban: nil)
+    }
+    func confirm(contributionId: String, amount: Double?) async throws {
+        try await wait()
+        confirmed[contributionId] = amount
+    }
+
+    // MARK: Committee
+    private var ownGift: GuarantorContribution {
+        GuarantorContribution(id: "cg1", caseId: Self.focusCase.id, caseTitle: Self.focusCase.title, name: "سامي الورفلي", method: .cash,
+            amount: 300, items: [], status: confirmed.keys.contains("cg1") ? .confirmed : .recorded, viewerCanConfirm: true,
+            confirmer: .committee, createdAt: Self.date(-1), referenceCode: nil)
+    }
+    func committeeBoard() async throws -> CommitteeBoard {
+        try await wait()
+        guard scenario == .active else { return CommitteeBoard(pending: [], changes: [], ownGifts: [], stories: [], followUps: []) }
+        let d = overrides[Self.delivering1.id] ?? Self.delivering1
+        return CommitteeBoard(pending: reviewCases.filter { [.submitted, .underReview].contains($0.status) }, changes: [], ownGifts: [ownGift],
+                              stories: d.status == .closed ? [StoryReview(c: d, guarantorName: d.guarantorName, filedAt: .now)] : [],
+                              followUps: d.status == .delivering ? [FollowUp(c: d, daysSinceFunded: 5, isOverdue: false)] : [])
+    }
+    func committeeCase(id: String) async throws -> CommitteeCase {
+        try await wait()
+        guard let c = (reviewCases + all).first(where: { $0.id == id }) else { throw ServiceError(status: 404) }
+        let d = delivery[id]
+        switch id {
+        case Self.review1.id:
+            return CommitteeCase(c: c, beneficiaryName: "عبد السلام م.", address: "حي الأندلس، طرابلس",
+                situation: "يعيل أسرته من راتب تقاعدي لا يكفي، وتوقف جهاز الغسيل في المستشفى العام منذ شهرين. جرّبت الأسرة الاقتراض من الأقارب.",
+                evidence: ["تقرير طبي من المستشفى", "فاتورة تقديرية من المصحة"], relation: "جار قديم، أعرفه منذ عشر سنوات.",
+                scoredAt: scored[id], viewerIsGuarantor: c.guarantorUsername == user.username)
+        case Self.review2.id:
+            return CommitteeCase(c: c, beneficiaryName: "ميلود ع.", address: "سوق الجمعة، طرابلس",
+                situation: "دين تجاري بعد إغلاق محله، وموعد السداد بعد أسبوعين.", evidence: ["صورة سند الدين"],
+                relation: "زميل عمل سابق.", emergencyRequested: true, scoredAt: scored[id], viewerIsGuarantor: false)
+        default:
+            return CommitteeCase(c: c, beneficiaryName: nil, address: nil, situation: nil, relation: nil,
+                                 scoredAt: scored[id] ?? (c.effectiveScore != nil ? Self.date(-10) : nil),
+                                 deliveryNotes: d?.0, deliveredOn: d?.1, receiptNumber: d?.2, viewerIsGuarantor: c.guarantorUsername == user.username)
+        }
+    }
+    func score(caseId: String, axes: ScoreAxes) async throws {
+        try await wait()
+        scored[caseId] = .now
+        if var c = (reviewCases + all).first(where: { $0.id == caseId }) {
+            c.effectiveScore = axes.average
+            if c.status == .submitted { c.status = .underReview }
+            overrides[caseId] = c
+        }
+    }
+    func decide(caseId: String, approve: Bool, reason: String) async throws {
+        try await wait()
+        guard var c = (reviewCases + all).first(where: { $0.id == caseId }) else { throw ServiceError(status: 404) }
+        c.status = approve ? .approved : .rejected
+        if approve { c.queuePosition = 3 }
+        overrides[caseId] = c
+    }
+
+    // MARK: Guarantor reports
+    func submitDelivery(caseId: String, notes: String, deliveredOn: Date, receiptNumber: String?) async throws {
+        try await wait()
+        guard var c = all.first(where: { $0.id == caseId }) else { throw ServiceError(status: 404) }
+        guard c.status == .delivering || (c.track == .network && c.status == .approved) else { throw ServiceError(status: 400) }
+        delivery[caseId] = (notes, deliveredOn, receiptNumber)
+        c.status = .resolved
+        c.deliveryReferenceCode = "DLV-" + String(UUID().uuidString.prefix(4))
+        overrides[caseId] = c
+    }
+    func submitOutcome(caseId: String, story: String) async throws {
+        try await wait()
+        guard var c = all.first(where: { $0.id == caseId }), c.status == .resolved else { throw ServiceError(status: 400) }
+        c.status = .closed
+        c.outcomeStory = nil          // published only after committee review («تراجعه اللجنة قبل نشره في الأرشيف.»)
+        pendingStories[caseId] = story
+        c.closedAt = .now
+        overrides[caseId] = c
+    }
+}

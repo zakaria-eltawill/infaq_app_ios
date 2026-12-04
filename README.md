@@ -1,0 +1,132 @@
+# إنفاق — Infaq for iOS
+
+A native SwiftUI port of [infaaq.ly](https://infaaq.ly), a giving circle where members fund one *focus case* at a time and every grain («حبّة») is accounted for. This is the **front end only**: every screen runs against an in-memory mock backend behind service protocols, ready for a live API client.
+
+- iOS 17+ (Liquid Glass on iOS 26, with material fallbacks before that)
+- Arabic only, right-to-left, light and dark
+- No third-party packages
+
+## Getting started
+
+Requirements: Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
+
+```sh
+xcodegen generate        # project.yml is the source of truth; re-run after adding files
+open Infaq.xcodeproj     # scheme "Infaq", run on an iPhone simulator
+```
+
+The app starts on the login screen. The mock accepts any non-empty username and password.
+
+### Launch arguments
+
+Set these in *Edit Scheme → Run → Arguments*. The UI tests use them too.
+
+| Argument | Effect |
+|---|---|
+| `-uiTestSignedIn` | Start signed in |
+| `-uiTestEmpty` | Empty circle (no cases), like the live circle at launch |
+| `-uiTestReset` | Clear stored state (drafts, theme) |
+| `-role COMMITTEE` / `ADMIN` / `AUDITOR` | Sign in with that role (adds the «اللجنة» tab) |
+| `-theme light` / `dark` | Force a theme |
+| `-tab cases` / `ledger` / `committee` / `me` | Open on a tab |
+| `-open case:<id>` / `notifications` / `guarantor` / `delivery:<id>` / `outcome:<id>` / `review:<id>` / `complete:<id>` | Deep entry. Mock ids: `c-focus`, `c-q1`, `c-q2`, `c-n1`, `c-g1`, `c-done`, `c-r1`, `c-r2` |
+
+**Developer menu:** triple-tap the logo. It switches role and sample data set, makes the next request fail, and changes the theme.
+
+## Project layout
+
+```
+Infaq/
+  App/            entry point, AppState (session, tabs, navigation paths, launch args)
+  Core/           models, formatters (Arabic plurals, dates, money), Qur'an verses
+  Data/           service protocols + AppConfig (.mock / .live); Mock/MockBackend
+  DesignSystem/   tokens, typography, Liquid Glass + motion (Glass.swift), components, brand art
+  Features/       one folder per area: Auth, Home, Cases, Ledger, Me, Notifications, Guarantor, Committee, Shell
+  Resources/      fonts (+ OFL licences), asset catalog (SVG icons), ar.lproj
+InfaqUITests/     end-to-end flows against the mock
+docs/             Phase 1 discovery: design spec, screens, navigation, API contract, open questions
+tools/discovery/  read-only capture and SVG-export scripts used for Phase 1
+```
+
+**Architecture.** MVVM with `@Observable`. Views get `AppState` from the environment, and AppState owns `Services`, which holds one protocol per API area (`AuthService`, `CaseService`, `ContributionService`, `CircleService`, `NotificationService`, `GuarantorService`, `CommitteeService`). `AppConfig.dataSource` chooses the implementation. Only `.mock` exists today; a live `URLSession` client will implement the same protocols (see `docs/API_CONTRACT.md`).
+
+**Navigation.** A native `TabView` holds one `NavigationStack` per tab, driven by `AppState.paths`, so deep links and programmatic pops are just array edits. The completion ceremony is a full-screen cover outside the shell, as on the web.
+
+## Design
+
+The **content** (cards, colours, type, every Arabic string) follows the web app's phone layout; `docs/DESIGN_SPEC.md` has the tokens. The **platform layer** follows Apple's design guidelines:
+
+- **Liquid Glass on the navigation layer only.** This covers the tab bar (it stays put while you scroll), the toolbar buttons, the system back button with swipe-back, and the floating «سجّل مساهمتك» action. Before iOS 26 these use materials. See `DesignSystem/Glass.swift`.
+- **Large titles** in the brand display face on pushed screens.
+- **Motion:**
+  - an animated splash: the ear of wheat grows grain by grain, then morphs into the login header
+  - springs for presses and selection
+  - staggered rise-in and scroll-edge depth on cards
+  - grains that grow in
+  - numbers that roll when they change
+  - a zoom transition from a case card to its detail (iOS 18+)
+  - the bell rings when a notification arrives
+- **Haptics** for tab changes, segments, toggles, successful confirmations and submissions.
+- Every animation respects **Reduce Motion**. Colours have **Increase Contrast** variants.
+
+### RTL notes
+
+- The app declares only the `ar` localization, and its UIKit chrome is forced RTL.
+- Brand art (Sunbula, logo) is absolute SVG geometry, so it is pinned to LTR. Otherwise SwiftUI mirrors `.position`.
+- `Text("\(a) · \(b)")` is a `LocalizedStringKey`. Its arguments get bidi isolates, and a template with no Arabic letters of its own lays out LTR (reversed). Use `Text(verbatim:)` for those.
+
+### Fonts
+
+| Role | Web | Bundled here |
+|---|---|---|
+| Display | Thmanyah Serif Display | Markazi Text (OFL), scaled ×1.12 |
+| Body | Thmanyah Sans | Noto Sans Arabic (OFL) |
+| Figures | Noto Sans Arabic | Noto Sans Arabic |
+| Qur'an | Amiri | Amiri (OFL) |
+| Wordmark | Alexandria | Alexandria (OFL) |
+
+**Thmanyah is not bundled** until its licence for app embedding is confirmed (`docs/OPEN_QUESTIONS.md`, Q1). Once it is, add the files, list them in `project.yml` under `UIAppFonts`, and set `Typo.useThmanyah = true`.
+
+## Tests
+
+```sh
+xcodebuild test -project Infaq.xcodeproj -scheme Infaq -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+```
+
+Six flows, all against the mock:
+- login validation and sign-in
+- tabs and case segments
+- the contribution sheet
+- delivery report → impact report → completion ceremony
+- committee scoring → approval
+- the dark-mode switch
+
+## Status
+
+Built:
+- animated splash and login
+- home with the contribution sheet
+- cases (queue, network, completed) and case detail
+- ledger
+- my circle and the charter sheet
+- notifications
+- the guarantor's cases (confirmations, offers, bank account), delivery and impact reports
+- the completion ceremony
+- the committee board and case review (scoring and decision)
+
+Not yet ported (see `docs/SCREENS.md`):
+- join, register and reset
+- onboarding, charter acceptance and complete-profile
+- the new-case wizard and case editing
+- the network offer sheet
+- committee change and story review, emergency escalation, and publish/demote focus
+- editing the bank account
+- admin
+
+Screens that aren't built show a developer-only `TODO` marker. They contain no product copy.
+
+## Data and privacy
+
+- The mock's case texts and names are **sample data** written for development. They are not copied from the live site.
+- Captures of the live account in `tools/discovery/screens/` are git-ignored because they contain real case text.
+- No credentials are stored anywhere in this repository.
