@@ -6,3 +6,8 @@ tools/discovery/raw/
 DerivedData/
 build/
 tools/discovery/screens/
+# Not published: the live site's own code, icons and the Thmanyah fonts (licence open, Q1)
+tools/discovery/bundle/
+tools/discovery/assets/icons/
+tools/discovery/assets/fonts/thmanyah*
+xcuserdata/
