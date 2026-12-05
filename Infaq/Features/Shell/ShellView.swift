@@ -47,6 +47,7 @@ struct ShellView: View {
                     case .committeeCase(let id): CommitteeCaseView(id: id).zoomDestination(id)
                     case .delivery(let id): DeliveryReportView(id: id)
                     case .outcome(let id): OutcomeReportView(id: id)
+                    case .editCase(let id): CaseEditView(id: id)
                     }
                 }
         }

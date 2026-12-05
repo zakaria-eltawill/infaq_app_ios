@@ -123,6 +123,49 @@ final class MockBackend: AuthService, CaseService, ContributionService, CircleSe
         try await wait()
         offered.insert(caseId)
     }
+    // MARK: Case edit (sample beneficiary details are mock data)
+    private var edits: [String: CaseContent] = [:]
+    private func baseContent(_ c: CaseItem) -> CaseContent {
+        var d = CaseDraft()
+        d.track = c.track; d.category = c.category; d.summary = c.summary
+        d.amount = c.targetAmount.map { String(Int($0)) } ?? ""
+        d.familySize = c.familySize.map(String.init) ?? ""
+        d.urgent = c.isEmergency; d.criticalDate = c.criticalDate
+        d.fullName = "محمود سالم الزوي"; d.phone = "0912345678"; d.address = "حي الأندلس، طرابلس"
+        d.situation = "يعيش مع والدته، ولا دخل ثابتًا للأسرة منذ تخرّجه."
+        d.evidence = ["صورة من شهادة التخرّج"]
+        d.relationship = "جيران منذ عشر سنوات."
+        let evaluated = ![.submitted, .underReview].contains(c.status)
+        return CaseContent(caseId: c.id, version: 1, canEdit: c.status != .rejected, trackLocked: evaluated,
+                           amountLocked: c.targetAmount.map { c.confirmedAmount >= $0 } ?? false,
+                           needsApproval: evaluated, confirmedAmount: c.confirmedAmount, content: d)
+    }
+    func content(caseId: String) async throws -> CaseContent {
+        try await wait()
+        guard let c = (all + reviewCases).first(where: { $0.id == caseId }), c.guarantorUsername == user.username else { throw ServiceError(status: 404) }
+        return edits[caseId] ?? baseContent(c)
+    }
+    func saveContent(caseId: String, _ d: CaseDraft, version: Int) async throws -> CaseContent {
+        var s = try await content(caseId: caseId)
+        guard version == s.version else { throw ServiceError(status: 409, code: "VERSION_CHANGED") }
+        if s.trackLocked && d.track != s.content.track { throw ServiceError(status: 400, code: "TRACK_LOCKED") }
+        var clean = d; clean.newEvidence = nil
+        if s.needsApproval {
+            s.pending = PendingEdit(id: "e\(s.version)", proposedAt: .now, content: clean)
+        } else {
+            s.content = clean; s.lastDecision = nil
+        }
+        s.version += 1
+        edits[caseId] = s
+        return s
+    }
+    func withdrawEdit(caseId: String) async throws {
+        var s = try await content(caseId: caseId)
+        s.pending = nil
+        edits[caseId] = s
+    }
+    func hasPendingEdit(_ caseId: String) -> Bool { edits[caseId]?.pending != nil }
+
     func focus() async throws -> CaseItem? { try await wait(); return all.first { $0.status == .focus } }
     func cases() async throws -> [CaseItem] { try await wait(); return all }
     func caseDetail(id: String) async throws -> CaseItem {

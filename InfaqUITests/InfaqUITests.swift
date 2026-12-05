@@ -276,6 +276,39 @@ final class InfaqUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["ضماناتي"].waitForExistence(timeout: 6))
     }
 
+    func testCaseEditGoesToCommitteeThenWithdraws() {
+        launch("-uiTestSignedIn", "-tab", "cases", "-open", "case:c-n1")
+        reveal(app.buttons["case.edit"]).tap()
+        let submit = app.buttons["edit.submit"]
+        XCTAssertTrue(submit.waitForExistence(timeout: 6))
+        XCTAssertTrue(app.staticTexts["لم يعد نوع هذه الحالة يتغيّر. وصف الحاجة يتغيّر."].exists)
+        XCTAssertTrue(reveal(app.staticTexts["لم تغيّر شيئًا بعد."]).exists)
+        XCTAssertFalse(submit.isEnabled)
+        snap("e1")
+
+        let rel = reveal(app.textFields["field.ما صلتك بأهل الحالة؟"])
+        rel.tap(); rel.typeText(" and friends")
+        dismissKeyboard(from: "إعلان تعارض المصالح ليس اتهامًا — هو حماية للأمانة ولك. اللجنة تُقدّر الصراحة.")
+        XCTAssertTrue(reveal(app.staticTexts["يبقى النص السابق في سجل الحالة عند اللجنة."]).exists)
+        reveal(submit).tap()
+
+        XCTAssertTrue(app.staticTexts["وصل تعديلك إلى اللجنة"].waitForExistence(timeout: 6))
+        snap("e2")
+        app.buttons["edit.toCase"].tap()
+        XCTAssertTrue(reveal(app.staticTexts["لك تعديل عند اللجنة. تراه أنت وهي فقط، ويبقى هذا النص حتى توافق."]).exists)
+
+        reveal(app.buttons["case.edit"]).tap()
+        let withdraw = app.buttons["edit.withdraw"]
+        XCTAssertTrue(withdraw.waitForExistence(timeout: 6))
+        snap("e3")
+        withdraw.tap()
+        let yes = app.alerts.buttons["نعم، اسحبه"]
+        XCTAssertTrue(yes.waitForExistence(timeout: 3))
+        yes.tap()
+        XCTAssertTrue(app.staticTexts["قيّمت اللجنة هذه الحالة، فيصلها تعديلك أولًا. تبقى الحالة كما هي، ويستمر الجمع، حتى توافق."].waitForExistence(timeout: 6))
+        XCTAssertFalse(app.buttons["edit.withdraw"].exists)
+    }
+
     func testNewCaseBlockedAtLimit() {
         launch("-uiTestSignedIn", "-caseLimit", "1", "-open", "new-case")
         XCTAssertTrue(app.buttons["إلى ضماناتي"].waitForExistence(timeout: 6))

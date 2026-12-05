@@ -24,6 +24,7 @@ enum Route: Hashable {
     case committeeCase(String)
     case delivery(String)
     case outcome(String)
+    case editCase(String)
 }
 
 @Observable
@@ -80,6 +81,7 @@ final class AppState {
             else if v == "notifications" { paths[tab] = [.notifications] }
             else if v == "guarantor" { paths[tab] = [.guarantor] }
             else if v.hasPrefix("delivery:") { paths[tab] = [.guarantor, .delivery(String(v.dropFirst(9)))] }
+            else if v.hasPrefix("edit:") { paths[tab] = [.caseDetail(String(v.dropFirst(5))), .editCase(String(v.dropFirst(5)))] }
             else if v.hasPrefix("outcome:") { paths[tab] = [.guarantor, .outcome(String(v.dropFirst(8)))] }
             else if v.hasPrefix("review:") { paths[tab] = [.committeeCase(String(v.dropFirst(7)))] }
             else if v.hasPrefix("complete:") { ceremony = CeremonyRoute(id: String(v.dropFirst(9))) }

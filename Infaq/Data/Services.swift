@@ -46,6 +46,12 @@ protocol CaseService {
     func submission() async throws -> SubmissionStatus
     /// `POST cases` — 400 when the limit was reached meanwhile.
     func submitCase(_ d: CaseDraft) async throws
+    /// `GET cases/{id}/content` — 404/400 when this member is not the guarantor.
+    func content(caseId: String) async throws -> CaseContent
+    /// `PUT cases/{id}/content` — errors carry a code (VERSION_CHANGED, TRACK_LOCKED, …).
+    func saveContent(caseId: String, _ d: CaseDraft, version: Int) async throws -> CaseContent
+    /// `DELETE cases/{id}/content/pending`
+    func withdrawEdit(caseId: String) async throws
 }
 struct ContributionReceipt: Equatable { var method: ContributionMethod; var amount: Double?; var items: [String]; var referenceCode: String?; var confirmer: Confirmer }
 protocol ContributionService {

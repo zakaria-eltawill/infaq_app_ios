@@ -125,7 +125,7 @@ struct GuaranteeBlock: View {
             .zoomSource(c.id)
             .onTapGesture { app.push(.caseDetail(c.id)) }
 
-            Button {} label: { TextLinkLabel(text: "عدّل الحالة") }.buttonStyle(.plain).frame(minHeight: 44)
+            Button { app.push(.editCase(c.id)) } label: { TextLinkLabel(text: "عدّل الحالة") }.buttonStyle(.plain).frame(minHeight: 44)
 
             if !g.contributions.isEmpty && (c.status != .resolved || g.contributions.contains { $0.status == .recorded }) {
                 ContributionsSection(rows: g.contributions, onChanged: onChanged)

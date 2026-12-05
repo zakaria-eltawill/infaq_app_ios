@@ -7,6 +7,8 @@ struct CaseDetailView: View {
     @State private var c: CaseItem?
     @State private var failed: ServiceError?
     @State private var contributing: CaseItem?
+    /// Guarantor only: an edit waits for the committee.
+    @State private var editPending = false
 
     var body: some View {
         Page(title: c.map(Self.meta).map(\.title) ?? "الحالة", note: c.flatMap { $0.status == .approved ? $0.queuePosition.map(Fmt.queueOrdinal) : nil }) {
@@ -31,11 +33,18 @@ struct CaseDetailView: View {
         .animation(Motion.bouncy, value: c?.id)
         .sheet(item: $contributing) { c in ContributionSheet(c: c).environment(app) }
         .task { await load() }
+        .onAppear {   // back from the editor: the pending-edit note may have changed
+            guard let c, c.guarantorUsername == app.user?.username else { return }
+            Task { editPending = (try? await app.services.cases.content(caseId: id))?.pending != nil }
+        }
     }
 
     private func load() async {
         failed = nil
         do { c = try await app.services.cases.caseDetail(id: id) } catch { failed = (error as? ServiceError) ?? ServiceError() }
+        if let c, c.guarantorUsername == app.user?.username {
+            editPending = (try? await app.services.cases.content(caseId: id))?.pending != nil
+        }
     }
 
     struct Meta { let title: String; let chip: String; let tone: ChipTone; let next: String? }
@@ -90,9 +99,13 @@ struct CaseDetailView: View {
                     Text(isMine ? "تعرف أهلها وتوصلها بيدك" : "يعرف أهل الحالة ويوصلها بيده").font(Typo.body(13)).foregroundStyle(Palette.faint)
                 }
                 Spacer(minLength: 0)
-                if isMine && c.status != .rejected { Button("عدّل الحالة") {}.buttonStyle(InfaqButtonStyle(variant: .secondary)) }
+                if isMine && c.status != .rejected { Button("عدّل الحالة") { app.push(.editCase(c.id)) }.buttonStyle(InfaqButtonStyle(variant: .secondary)).accessibilityIdentifier("case.edit") }
             }
             if let next = m.next { Text(next).font(Typo.body(14)).foregroundStyle(Palette.muted) }
+            if editPending {
+                Text("لك تعديل عند اللجنة. تراه أنت وهي فقط، ويبقى هذا النص حتى توافق.").font(Typo.body(14)).foregroundStyle(Palette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .accessibilityElement(children: .contain).accessibilityLabel("الضامن")
         if c.status != .rejected { WhereCard(c: c) }

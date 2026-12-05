@@ -33,6 +33,7 @@ Set these in *Edit Scheme → Run → Arguments*. The UI tests use them too.
 | `-tab cases` / `ledger` / `committee` / `me` | Open on a tab |
 | `-open case:<id>` / `notifications` / `guarantor` / `delivery:<id>` / `outcome:<id>` / `review:<id>` / `complete:<id>` | Deep entry. Mock ids: `c-focus`, `c-q1`, `c-q2`, `c-n1`, `c-g1`, `c-done`, `c-r1`, `c-r2` |
 | `-open new-case` | Opens the new-case wizard |
+| `-open edit:<id>` | Opens the case editor (the guarantor's own cases: `c-n1`, `c-g1`) |
 | `-open join:<token>` / `register:<token>` / `reset:<token>` / `onboarding` | Invite, registration, password reset, onboarding. Mock tokens: any token is valid; for invites `expired`, `used`, `revoked`, `unknown` and `fail` show those states, and for reset `expired` is invalid. The usernames `adam` and `taken` are already in use |
 
 **Developer menu:** triple-tap the logo. It switches role and sample data set, makes the next request fail, and changes the theme.
@@ -115,6 +116,7 @@ Fifteen flows, all against the mock:
 - a network offer sent to the guarantor
 - the new-case wizard, all five steps through the two-second hold, then «ضماناتي»
 - the wizard blocked at the guarantee limit
+- a case edit sent to the committee, then withdrawn
 - tabs and case segments
 - the contribution sheet
 - delivery report → impact report → completion ceremony
@@ -129,6 +131,7 @@ Built:
 - onboarding (four screens), the charter gate and complete-profile
 - the network offer sheet
 - the new-case wizard (five steps, autosaved draft, hold-to-sign trust certificate)
+- case editing (track and amount locks, edits waiting for the committee, withdrawing an edit)
 - home with the contribution sheet
 - cases (queue, network, completed) and case detail
 - ledger
@@ -139,7 +142,6 @@ Built:
 - the committee board and case review (scoring and decision)
 
 Not yet ported (see `docs/SCREENS.md`):
-- case editing
 - committee change and story review, emergency escalation, and publish/demote focus
 - editing the bank account
 - admin

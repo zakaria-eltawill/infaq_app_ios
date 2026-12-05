@@ -20,6 +20,7 @@
 		3AEA607E6639AB029E96E01E /* AuthModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4672FF0D7E6EF11FEB863FF2 /* AuthModels.swift */; };
 		3D97BE5F23DC1C0F02CF4A00 /* Alexandria-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A871075A65EEDD663B9EF037 /* Alexandria-Variable.ttf */; };
 		3DDB4F9B972A19F11CE0349B /* OFL-Alexandria.txt in Resources */ = {isa = PBXBuildFile; fileRef = 2D94CFCC466B3DB987F0E62A /* OFL-Alexandria.txt */; };
+		426CEC4707EA8E780AF6AB94 /* CaseEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13ABD31F4DCA609B7979D9B9 /* CaseEditView.swift */; };
 		47E669CA8B46C36A2A3D9DE2 /* CharterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5263ADED2CCFA472155F776D /* CharterView.swift */; };
 		4B39618BF597193BB176B9BB /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A78C9A6998A47B0B391E38FC /* OnboardingView.swift */; };
 		4F150FE54518BE70E71A761B /* ReportViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9CEA31FB9D996FD5C5A0D60 /* ReportViews.swift */; };
@@ -77,6 +78,7 @@
 		0A946608840F2CCCED0BC34A /* InfaqApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InfaqApp.swift; sourceTree = "<group>"; };
 		0FD004B1BD37ACFC7AAB636D /* MarkaziText-Variable.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "MarkaziText-Variable.ttf"; sourceTree = "<group>"; };
 		115B1B9B294CFD6DE808EB1C /* OFL-NotoSansArabic.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-NotoSansArabic.txt"; sourceTree = "<group>"; };
+		13ABD31F4DCA609B7979D9B9 /* CaseEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaseEditView.swift; sourceTree = "<group>"; };
 		143BAC9103B0468B3D442808 /* NetworkOfferSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkOfferSheet.swift; sourceTree = "<group>"; };
 		1BD22A6F87CFB52887FB5795 /* CaseDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaseDraft.swift; sourceTree = "<group>"; };
 		1C7DD7C4ECCF24F0A6CF298F /* CompletionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionView.swift; sourceTree = "<group>"; };
@@ -247,6 +249,7 @@
 		AA6DA3DCB51153EF9C46DF73 /* NewCase */ = {
 			isa = PBXGroup;
 			children = (
+				13ABD31F4DCA609B7979D9B9 /* CaseEditView.swift */,
 				72F85A4EA8209B8037201D2D /* CaseFormControls.swift */,
 				57F14E2CEBBE48AEEE957EDC /* NewCaseWizard.swift */,
 			);
@@ -484,6 +487,7 @@
 				88639B54C79CA463218C16F7 /* Brand.swift in Sources */,
 				32E65005F7B5CC0B755D4386 /* CaseDetailView.swift in Sources */,
 				5BD34B0F74B29FDFB0ACA098 /* CaseDraft.swift in Sources */,
+				426CEC4707EA8E780AF6AB94 /* CaseEditView.swift in Sources */,
 				22AAB2C8B1A6FF6359B02EED /* CaseFormControls.swift in Sources */,
 				15D707352025A64696E7E84F /* CasesView.swift in Sources */,
 				47E669CA8B46C36A2A3D9DE2 /* CharterView.swift in Sources */,

@@ -184,6 +184,8 @@ struct TypeStep: View {
     @Binding var draft: CaseDraft
     var problems: [String: String]
     var intro = true
+    /// Case editor: once the committee evaluated the case only its own track is shown (`lockTrack`).
+    var lockTrack = false
     static let tracks: [(Track, String, String, String)] = [
         (.financial, "حالة مالية", "مبلغ محدّد — علاج، دين، ترميم…", "method-cash"),
         (.inKind, "احتياجات عينية", "مواد وأغراض — مؤونة، أجهزة، أثاث…", "method-inkind"),
@@ -195,7 +197,7 @@ struct TypeStep: View {
         }
         VStack(alignment: .leading, spacing: 10) {
             Text("نوع الحالة").font(Typo.body(15, .semibold)).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-            ForEach(Self.tracks, id: \.0) { t in
+            ForEach(Self.tracks.filter { !lockTrack || $0.0 == draft.track }, id: \.0) { t in
                 RadioCard(title: t.1, hint: t.2, icon: t.3, checked: draft.track == t.0) {
                     draft.track = t.0
                     if t.0 == .network { draft.urgent = false; draft.criticalDate = nil }

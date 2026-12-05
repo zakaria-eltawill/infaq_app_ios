@@ -82,3 +82,66 @@ enum CaseDraftStore {
 
 /// `GET cases/submission`
 struct SubmissionStatus: Equatable { var canSubmit: Bool; var activeCases: Int; var limit: Int }
+
+// MARK: - Case edit (`GET/PUT cases/{id}/content`)
+
+/// A guarantor's proposed edit waiting for the committee.
+struct PendingEdit: Equatable { var id: String; var proposedAt: Date; var content: CaseDraft }
+/// The committee's last decision on an edit.
+struct EditDecision: Equatable {
+    enum Status { case approved, rejected }
+    var status: Status; var reason: String?; var decidedAt: Date
+}
+
+/// `cases/{id}/content` — the case's editable text as the guarantor sees it.
+struct CaseContent: Equatable {
+    var caseId: String
+    var version: Int
+    var canEdit: Bool
+    var trackLocked: Bool
+    var amountLocked: Bool
+    /// The committee already evaluated the case, so an edit waits for its approval.
+    var needsApproval: Bool
+    var confirmedAmount: Double
+    var content: CaseDraft
+    var pending: PendingEdit?
+    var lastDecision: EditDecision?
+}
+
+extension CaseDraft {
+    /// `mc`: all four steps' problems; an unchanged (possibly past) critical date is not re-checked.
+    func editProblems(base: CaseDraft) -> [String: String] {
+        var p: [String: String] = [:]
+        for s in 1...4 { p.merge(problems(s)) { a, _ in a } }
+        if criticalDate == base.criticalDate { p["criticalDate"] = nil }
+        return p
+    }
+
+    /// The comparable part of the PUT body (`hc`), used to tell whether anything changed.
+    struct EditBody: Equatable {
+        var track: Track?; var category: Category?; var summary: String; var amount: Double?; var familySize: Int?
+        var urgent: Bool; var criticalDate: Date?; var closeRelative: Bool; var relationship: String
+        var fullName: String; var phone: String; var address: String; var situation: String; var evidence: [String]
+    }
+    func editBody(base: CaseDraft) -> EditBody {
+        let amount: Double? = track == .financial ? Self.parseAmount(amount)
+            : (track == base.track && base.track == .financial ? Self.parseAmount(base.amount) : nil)
+        let date: Date? = urgent ? criticalDate : (base.urgent ? nil : base.criticalDate)
+        func t(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
+        return EditBody(track: track, category: category, summary: t(summary), amount: amount, familySize: Int(familySize),
+                        urgent: urgent, criticalDate: date, closeRelative: closeRelative, relationship: t(relationship),
+                        fullName: t(fullName), phone: t(phone), address: t(address), situation: t(situation), evidence: evidence)
+    }
+}
+
+/// Per-key draft store for the case editor (web `Oc("edit:<uid>:<case>:<version>:<pending>")`).
+enum CaseEditDraftStore {
+    static func load(_ key: String) -> CaseDraft? {
+        guard let d = UserDefaults.standard.data(forKey: key) else { return nil }
+        return try? JSONDecoder().decode(CaseDraft.self, from: d)
+    }
+    static func save(_ v: CaseDraft, _ key: String) {
+        if let d = try? JSONEncoder().encode(v) { UserDefaults.standard.set(d, forKey: key) }
+    }
+    static func clear(_ key: String) { UserDefaults.standard.removeObject(forKey: key) }
+}
