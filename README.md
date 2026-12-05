@@ -91,15 +91,27 @@ The **content** (cards, colours, type, every Arabic string) follows the web app'
 
 ### Fonts
 
-| Role | Web | Bundled here |
+| Role | Web | App (fallback in a fresh clone) |
 |---|---|---|
-| Display | Thmanyah Serif Display | Markazi Text (OFL), scaled ×1.12 |
-| Body | Thmanyah Sans | Noto Sans Arabic (OFL) |
+| Display | Thmanyah Serif Display | Thmanyah Serif Display (Markazi Text, OFL, scaled ×1.12) |
+| Body | Thmanyah Sans | Thmanyah Sans (Noto Sans Arabic, OFL) |
 | Figures | Noto Sans Arabic | Noto Sans Arabic |
 | Qur'an | Amiri | Amiri (OFL) |
 | Wordmark | Alexandria | Alexandria (OFL) |
 
-**Thmanyah is not bundled** until its licence for app embedding is confirmed (`docs/OPEN_QUESTIONS.md`, Q1). Once it is, add the files, list them in `project.yml` under `UIAppFonts`, and set `Typo.useThmanyah = true`.
+**Thmanyah** (by Thmanyah, https://font.thmanyah.com) is free to use in apps, but its licence forbids hosting or
+redistributing the font files and modifying or converting them. So **the files are not in this repository.** To build
+with Thmanyah:
+
+1. Download the official package from https://font.thmanyah.com.
+2. Copy these five OTFs, unchanged, into `Infaq/Resources/Fonts/Thmanyah/` (git-ignored):
+   `thmanyahsans-Regular.otf`, `thmanyahsans-Medium.otf`, `thmanyahsans-Bold.otf`,
+   `thmanyahserifdisplay-Medium.otf`, `thmanyahserifdisplay-Bold.otf`.
+3. Build. A build phase copies them into the app bundle, and `Typo.useThmanyah` registers them at launch.
+
+Without the files, the app builds and runs with the OFL fallbacks above. Weights map like the web's `@font-face`
+ranges: Sans Regular up to 450, Medium up to 650, Bold above; Serif Display Medium up to 650, Bold above.
+Thmanyah's own line height is 1.25×, so the root view adds 8 pt between wrapped lines to match the web's 1.8–1.9× body text.
 
 ## Tests
 
@@ -152,7 +164,7 @@ Every screen in `docs/SCREENS.md` is ported. Side-by-sides against the live web 
 [`docs/fidelity/`](docs/fidelity/README.md); the images themselves stay on your machine because the web side
 shows real case text.
 
-Still open: the Thmanyah font licence (`docs/OPEN_QUESTIONS.md`, Q1), and live API clients (`AppConfig.dataSource = .live`
+Still open: live API clients (`AppConfig.dataSource = .live`
 still uses the mock).
 
 ## Data and privacy

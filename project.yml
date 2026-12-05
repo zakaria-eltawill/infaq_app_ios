@@ -17,8 +17,20 @@ targets:
     platform: iOS
     sources:
       - path: Infaq
+        excludes:
+          - Resources/Fonts/Thmanyah/**
+    postBuildScripts:
+      # Thmanyah's licence forbids hosting the font files, so they are git-ignored and copied into the app
+      # only when present on this machine. Without them the app falls back to Markazi Text + Noto Sans Arabic.
+      - name: Copy Thmanyah fonts (if present)
+        basedOnDependencyAnalysis: false
+        script: |
+          FONTS="$SRCROOT/Infaq/Resources/Fonts/Thmanyah"
+          DEST="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+          if ls "$FONTS"/*.otf >/dev/null 2>&1; then cp "$FONTS"/*.otf "$DEST/"; fi
     settings:
       base:
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
         PRODUCT_BUNDLE_IDENTIFIER: ly.infaaq.app
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

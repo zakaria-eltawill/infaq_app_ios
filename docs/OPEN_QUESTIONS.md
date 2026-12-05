@@ -3,7 +3,10 @@
 Answers needed before (or early in) Phase 2. Each item says what the bundle shows and what I propose by default.
 
 ## Fonts & licensing
-**Q1. Thmanyah font licence for an iOS app.** The site's `fonts.css` says "Since 2026-12-03 Thmanyah (licensed) is
+**Q1. Thmanyah font licence for an iOS app.** — **Resolved (2026-12-05):** the official FAQ confirms the font is free
+in apps; the licence allows embedding in a compiled, packaged app and forbids hosting the files or modifying them. The
+app now uses the official, unmodified OTFs, which stay out of git and are copied in at build time (README → Fonts).
+Original question: The site's `fonts.css` says "Since 2026-12-03 Thmanyah (licensed) is
 the display/UI face". Thmanyah's public FAQ (per search snippets; the page itself refuses automated reads, so please
 verify in a browser: https://ask.thmanyah.com/hc/en-001/articles/45993930027281-Thmanyah-Font-for-Everyone) says the
 font is free for personal and commercial use **including apps**, but **forbids redistributing the font files,

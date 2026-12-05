@@ -14,3 +14,6 @@ xcuserdata/
 
 # Fidelity side-by-sides include live web captures with real case text
 docs/fidelity/*.png
+
+# Thmanyah font files: the licence forbids hosting them (copied into the app at build time when present)
+Infaq/Resources/Fonts/Thmanyah/

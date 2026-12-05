@@ -10,11 +10,17 @@ struct InfaqApp: App {
     /// Only text attributes are set — backgrounds stay system so iOS 26 keeps Liquid Glass + scroll-edge effects.
     private static func configurePlatformChrome() {
         UIView.appearance().semanticContentAttribute = .forceRightToLeft
+        // Same weight→face mapping as Typo (the web CSS @font-face ranges).
+        func thmanyah(_ name: String, _ size: CGFloat) -> UIFont? { Typo.useThmanyah ? UIFont(name: name, size: size) : nil }
         func display(_ size: CGFloat, _ w: UIFont.Weight) -> UIFont {
+            if let f = thmanyah(w.rawValue <= UIFont.Weight.semibold.rawValue ? "thmanyahserifdisplay-Medium" : "thmanyahserifdisplay-Bold", size) { return f }
             let d = UIFontDescriptor(fontAttributes: [.family: "Markazi Text", .traits: [UIFontDescriptor.TraitKey.weight: w]])
             return UIFont(descriptor: d, size: size)
         }
         func body(_ size: CGFloat, _ w: UIFont.Weight) -> UIFont {
+            let face = w.rawValue < UIFont.Weight.medium.rawValue ? "thmanyahsans-Regular"
+                     : w.rawValue <= UIFont.Weight.semibold.rawValue ? "thmanyahsans-Medium" : "thmanyahsans-Bold"
+            if let f = thmanyah(face, size) { return f }
             let d = UIFontDescriptor(fontAttributes: [.family: "Noto Sans Arabic", .traits: [UIFontDescriptor.TraitKey.weight: w]])
             return UIFont(descriptor: d, size: size)
         }
@@ -31,6 +37,7 @@ struct InfaqApp: App {
         WindowGroup {
             RootView()
                 .environment(app)
+                .lineSpacing(Typo.lineGap)
                 .environment(\.layoutDirection, .rightToLeft)
                 .environment(\.locale, Locale(identifier: "ar"))
                 .preferredColorScheme(app.theme.scheme)

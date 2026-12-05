@@ -399,6 +399,7 @@
 			buildPhases = (
 				3F05B4913E6CF20587514CDA /* Sources */,
 				70BA255D942103CED6C04A52 /* Resources */,
+				4A8AE730F64AA866FB37564B /* Copy Thmanyah fonts (if present) */,
 			);
 			buildRules = (
 			);
@@ -488,6 +489,28 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		4A8AE730F64AA866FB37564B /* Copy Thmanyah fonts (if present) */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Copy Thmanyah fonts (if present)";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "FONTS=\"$SRCROOT/Infaq/Resources/Fonts/Thmanyah\"\nDEST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\nif ls \"$FONTS\"/*.otf >/dev/null 2>&1; then cp \"$FONTS\"/*.otf \"$DEST/\"; fi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		05EE92452061735F9DBDF07E /* Sources */ = {
@@ -720,6 +743,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Infaq/App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -738,6 +762,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Infaq/App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
