@@ -93,7 +93,7 @@ final class MockBackend: AuthService, CaseService, ContributionService, CircleSe
     // MARK: Cases
     private var all: [CaseItem] {
         guard scenario == .active else { return [] }
-        return [Self.focusCase, Self.queue1, Self.queue2, Self.network1, Self.closed1, Self.delivering1].map { overrides[$0.id] ?? $0 }
+        return [Self.focusCase, Self.queue1, Self.queue2, Self.network1, Self.network2, Self.closed1, Self.delivering1].map { overrides[$0.id] ?? $0 }
     }
     /// Cases only the committee (and their guarantor) can see.
     private var reviewCases: [CaseItem] {
@@ -105,6 +105,11 @@ final class MockBackend: AuthService, CaseService, ContributionService, CircleSe
     private var scored: [String: Date] = [:]
     private var delivery: [String: (String, Date, String?)] = [:]
     private var pendingStories: [String: String] = [:]
+    private var offered: Set<String> = []
+    func offer(caseId: String, text: String) async throws {
+        try await wait()
+        offered.insert(caseId)
+    }
     func focus() async throws -> CaseItem? { try await wait(); return all.first { $0.status == .focus } }
     func cases() async throws -> [CaseItem] { try await wait(); return all }
     func caseDetail(id: String) async throws -> CaseItem {
@@ -117,7 +122,7 @@ final class MockBackend: AuthService, CaseService, ContributionService, CircleSe
         let a = all
         return Board(focus: a.filter { $0.status == .focus }, emergencyReviews: [],
                      waiting: a.filter { $0.status == .approved && $0.track != .network },
-                     network: a.filter { $0.track == .network && $0.status == .approved },
+                     network: a.filter { $0.track == .network && $0.status == .approved }.map { var c = $0; c.viewerOffered = offered.contains(c.id); return c },
                      completed: a.filter { $0.status == .closed })
     }
 
@@ -174,6 +179,9 @@ final class MockBackend: AuthService, CaseService, ContributionService, CircleSe
         familySize: 5, targetAmount: 4500, guarantorUsername: "huda", guarantorFullName: "هدى بن علي", queuePosition: 1, effectiveScore: 4.2, createdAt: date(-12))
     static let queue2 = CaseItem(id: "c-q2", status: .approved, track: .inKind, category: .poorFamily, summary: "مؤونة شهرين وملابس شتوية لأسرة نازحة.",
         familySize: 6, guarantorUsername: "omar", guarantorFullName: "عمر الفيتوري", queuePosition: 2, effectiveScore: 3.6, createdAt: date(-20))
+    static let network2 = CaseItem(id: "c-n2", status: .approved, track: .network, category: .medical,
+        summary: "طفل في السابعة يحتاج متابعة عند طبيب أعصاب أطفال، والعائلة لا تعرف من تسأل.",
+        familySize: 4, guarantorUsername: "sami", guarantorFullName: "سامي الورفلي", createdAt: date(-4))
     static let network1 = CaseItem(id: "c-n1", status: .approved, track: .network, category: .jobSeeking, summary: "شاب أنهى دراسة المحاسبة ويبحث عن عمل في طرابلس.",
         familySize: 1, guarantorUsername: "adam", guarantorFullName: "آدم عبدالله", createdAt: date(-9))
     static let closed1 = CaseItem(id: "c-done", status: .closed, track: .financial, category: .medical, summary: "علاج طبيعي لطفل بعد كسر في الساق.",

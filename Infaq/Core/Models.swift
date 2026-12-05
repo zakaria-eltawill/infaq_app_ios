@@ -62,6 +62,8 @@ struct CaseItem: Codable, Identifiable, Equatable {
     var isCurrentlyFocus = true
     var createdAt: Date = .now
     var closedAt: Date?
+    /// Network board: this member already sent an offer.
+    var viewerOffered = false
 
     var guarantorName: String { guarantorFullName ?? guarantorUsername }
     var percentFunded: Double { guard let t = targetAmount, t > 0 else { return 0 } ; return min(100, confirmedAmount / t * 100) }

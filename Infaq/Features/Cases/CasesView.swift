@@ -39,6 +39,7 @@ struct CasesView: View {
     @Environment(AppState.self) private var app
     @State private var board: Board?
     @State private var failed = false
+    @State private var offering: CaseItem?
 
     var body: some View {
         @Bindable var app = app
@@ -73,6 +74,17 @@ struct CasesView: View {
         }
         .task(id: app.reloadToken) { await load() }
         .refreshable { await load() }
+        .sheet(item: $offering) { c in
+            NetworkOfferSheet(c: c) {
+                // Optimistic: the card turns into «وصل عرضك للضامن», then the board refreshes.
+                offering = nil
+                withAnimation(Motion.spring) {
+                    if let i = board?.network.firstIndex(where: { $0.id == c.id }) { board?.network[i].viewerOffered = true }
+                }
+                Task { await load() }
+            }
+            .environment(app)
+        }
     }
 
     private func load() async {
@@ -106,7 +118,7 @@ struct CasesView: View {
         if b.network.isEmpty {
             EmptyStateCard(heading: "لا أحد يطلب معرفة الآن", message: "حين يحتاج أحد عملًا أو طبيبًا أو مشورة، يظهر هنا — ومعرفتك قد تكون هي الصدقة.")
         } else {
-            ForEach(b.network) { c in NetworkCard(c: c, isMine: c.guarantorUsername == app.user?.username) }
+            ForEach(b.network) { c in NetworkCard(c: c, isMine: c.guarantorUsername == app.user?.username) { offering = c } }
         }
     }
 
@@ -196,6 +208,7 @@ struct WaitingRow: View {
 struct NetworkCard: View {
     let c: CaseItem
     let isMine: Bool
+    var onOffer: () -> Void = {}
     @Environment(AppState.self) private var app
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -215,8 +228,13 @@ struct NetworkCard: View {
                 if isMine {
                     Button { app.push(.guarantor) } label: { TextLinkLabel(text: "افتحها في ضماناتي") }.buttonStyle(.plain)
                     Text("أنت ضامنها، والعروض تصلك وحدك").font(Typo.body(13)).foregroundStyle(Palette.faint)
+                } else if c.viewerOffered {
+                    HStack(spacing: 8) { Icon("check", size: 17); Text("وصل عرضك للضامن") }
+                        .font(Typo.body(15, .semibold)).foregroundStyle(Palette.accent)
+                        .transition(.scale(scale: 0.9).combined(with: .opacity))
+                    Text("العرض يصل للضامن وحده").font(Typo.body(13)).foregroundStyle(Palette.faint)
                 } else {
-                    Button("أقدر أعاون") {}.buttonStyle(InfaqButtonStyle(variant: .primary, size: .md))
+                    Button("أقدر أعاون", action: onOffer).buttonStyle(InfaqButtonStyle(variant: .primary, size: .md))
                     Text("العرض يصل للضامن وحده").font(Typo.body(13)).foregroundStyle(Palette.faint)
                 }
             }

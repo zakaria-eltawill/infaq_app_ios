@@ -16,7 +16,7 @@ final class InfaqUITests: XCTestCase {
 
     /// Dismisses the keyboard by tapping plain text outside the field.
     private func dismissKeyboard(from anchor: String) {
-        let e = app.staticTexts[anchor]
+        let e = app.staticTexts[anchor].firstMatch
         if e.exists { e.tap() } else { app.swipeUp() }
         _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 2)
     }
@@ -184,6 +184,22 @@ final class InfaqUITests: XCTestCase {
         XCTAssertTrue(give.waitForExistence(timeout: 6))
         give.tap()
         XCTAssertTrue(app.staticTexts["مساهمتك في حالة التركيز"].waitForExistence(timeout: 4))
+    }
+
+    func testNetworkOfferIsSentToGuarantor() {
+        launch("-uiTestSignedIn", "-tab", "cases")
+        XCTAssertTrue(app.staticTexts["في الانتظار"].waitForExistence(timeout: 6))
+        app.buttons["لوحة الشبكة"].firstMatch.tap()
+        reveal(app.buttons["أقدر أعاون"]).tap()
+        let send = app.buttons["offer.send"]
+        XCTAssertTrue(send.waitForExistence(timeout: 4))
+        send.tap()
+        XCTAssertTrue(app.staticTexts["اكتب سطرًا على الأقل، ليعرف الضامن كيف تعاون."].waitForExistence(timeout: 3))
+        let text = app.textViews["field.كيف تقدر تعاون؟"].exists ? app.textViews["field.كيف تقدر تعاون؟"] : app.textFields["field.كيف تقدر تعاون؟"]
+        text.tap(); text.typeText("I know a paediatric neurologist in Tripoli.")
+        dismissKeyboard(from: "يصل للضامن وحده، وهو من يربطك بأهل الحالة إن رأى ذلك مناسبًا.")
+        send.tap()
+        XCTAssertTrue(app.staticTexts["وصل عرضك للضامن"].waitForExistence(timeout: 6))
     }
 
     // MARK: Guarantor → completion ceremony

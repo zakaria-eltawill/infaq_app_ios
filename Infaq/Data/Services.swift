@@ -40,6 +40,8 @@ protocol CaseService {
     func board() async throws -> Board
     func cases() async throws -> [CaseItem]
     func caseDetail(id: String) async throws -> CaseItem
+    /// `POST cases/{id}/offers {offerText}` — 409 (already offered) counts as sent.
+    func offer(caseId: String, text: String) async throws
 }
 struct ContributionReceipt: Equatable { var method: ContributionMethod; var amount: Double?; var items: [String]; var referenceCode: String?; var confirmer: Confirmer }
 protocol ContributionService {

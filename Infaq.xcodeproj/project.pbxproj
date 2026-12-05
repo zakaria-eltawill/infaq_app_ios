@@ -48,6 +48,7 @@
 		BDBE617D9DAA6A0E4B4C5FDC /* SplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E41A9A46878427856E124C9 /* SplashView.swift */; };
 		C1B68B5F9156E94EAF4FFF49 /* InfaqApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A946608840F2CCCED0BC34A /* InfaqApp.swift */; };
 		C8EA7F3E590B4CD7D0DAFFE1 /* Tokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8225AE8A5F4BAD0910FE9013 /* Tokens.swift */; };
+		DA9358A4EF222D22295AA12D /* NetworkOfferSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 143BAC9103B0468B3D442808 /* NetworkOfferSheet.swift */; };
 		DF560590F6F1BB6FA1A83AD9 /* Formatters.swift in Sources */ = {isa = PBXBuildFile; fileRef = C281F09F654DD8A1B050F8F5 /* Formatters.swift */; };
 		E7CD82A48024C040D016ACD0 /* Services.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DC2FE9E8D918214D403CFDC /* Services.swift */; };
 		F379467FE5EE3DDC1E50DD52 /* Basics.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF5B78084B5A501AB44F6035 /* Basics.swift */; };
@@ -73,6 +74,7 @@
 		0A946608840F2CCCED0BC34A /* InfaqApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InfaqApp.swift; sourceTree = "<group>"; };
 		0FD004B1BD37ACFC7AAB636D /* MarkaziText-Variable.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "MarkaziText-Variable.ttf"; sourceTree = "<group>"; };
 		115B1B9B294CFD6DE808EB1C /* OFL-NotoSansArabic.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-NotoSansArabic.txt"; sourceTree = "<group>"; };
+		143BAC9103B0468B3D442808 /* NetworkOfferSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkOfferSheet.swift; sourceTree = "<group>"; };
 		1C7DD7C4ECCF24F0A6CF298F /* CompletionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionView.swift; sourceTree = "<group>"; };
 		22485A30C4E96AFCC9C10631 /* Amiri-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Amiri-Regular.ttf"; sourceTree = "<group>"; };
 		234C59D3A7992782BC810518 /* ProfileResetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileResetViews.swift; sourceTree = "<group>"; };
@@ -150,6 +152,7 @@
 			children = (
 				2F20BE4D5A458D1A4051BF4B /* CaseDetailView.swift */,
 				59810AC9149D51492554F17C /* CasesView.swift */,
+				143BAC9103B0468B3D442808 /* NetworkOfferSheet.swift */,
 			);
 			path = Cases;
 			sourceTree = "<group>";
@@ -481,6 +484,7 @@
 				53181466CF922C3755D9058F /* MeView.swift in Sources */,
 				95B47482EBC777F329E5E0C4 /* MockBackend.swift in Sources */,
 				89B11A9241B786A08A3DCCC2 /* Models.swift in Sources */,
+				DA9358A4EF222D22295AA12D /* NetworkOfferSheet.swift in Sources */,
 				5758F4612F9D164DF7E731EF /* NotificationsView.swift in Sources */,
 				4B39618BF597193BB176B9BB /* OnboardingView.swift in Sources */,
 				7DB47B1002109344F02686E8 /* ProfileResetViews.swift in Sources */,
