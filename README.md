@@ -148,9 +148,12 @@ Built:
 - committee review of guarantors' edits (word-level diff) and of impact stories
 - admin: invite links, invites list, members with roles, password-reset links, pause / remove / reactivate
 
-Not yet ported (see `docs/SCREENS.md`):
+Every screen in `docs/SCREENS.md` is ported. Side-by-sides against the live web app are described in
+[`docs/fidelity/`](docs/fidelity/README.md); the images themselves stay on your machine because the web side
+shows real case text.
 
-Screens that aren't built show a developer-only `TODO` marker. They contain no product copy.
+Still open: the Thmanyah font licence (`docs/OPEN_QUESTIONS.md`, Q1), and live API clients (`AppConfig.dataSource = .live`
+still uses the mock).
 
 ## Data and privacy
 

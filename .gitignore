@@ -11,3 +11,6 @@ tools/discovery/bundle/
 tools/discovery/assets/icons/
 tools/discovery/assets/fonts/thmanyah*
 xcuserdata/
+
+# Fidelity side-by-sides include live web captures with real case text
+docs/fidelity/*.png

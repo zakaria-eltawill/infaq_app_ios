@@ -175,15 +175,3 @@ struct Page<Content: View>: View {
         }
     }
 }
-
-struct PlaceholderScreen: View {
-    let title: String
-    var root = false
-    var body: some View {
-        Page(title: root ? nil : title) {
-            // Not yet ported. Deliberately no product copy here (no invented strings); dev-only marker.
-            Text(verbatim: "TODO · \(title)").font(.system(.footnote, design: .monospaced)).foregroundStyle(Palette.faint)
-                .frame(maxWidth: .infinity, minHeight: 200)
-        }
-    }
-}
