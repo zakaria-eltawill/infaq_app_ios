@@ -111,6 +111,22 @@ protocol CommitteeService {
     func publishStory(caseId: String, text: String) async throws
 }
 
+/// `/admin` — errors carry a code (COMMITTEE_FULL, LAST_ADMIN, …).
+protocol AdminService {
+    func invites() async throws -> [AdminInvite]
+    func members() async throws -> [Member]
+    /// `POST invites`
+    func createInvite() async throws -> OneTimeLink
+    /// `DELETE invites/{id}`
+    func revokeInvite(id: String) async throws
+    /// `PATCH users/{id}/roles {roles}` — MEMBER is always included.
+    func setRoles(userId: String, roles: [Role]) async throws
+    /// `PATCH users/{id}/status`
+    func setStatus(userId: String, status: Member.Status) async throws
+    /// `POST users/{id}/password-reset`
+    func passwordReset(userId: String) async throws -> OneTimeLink
+}
+
 /// Dependency container injected through the environment.
 struct Services {
     var auth: AuthService
@@ -120,12 +136,13 @@ struct Services {
     var notifications: NotificationService
     var guarantor: GuarantorService
     var committee: CommitteeService
+    var admin: AdminService
 
     static func make() -> Services {
         switch AppConfig.dataSource {
         case .mock, .live: // live clients arrive with the backend phase
             let m = MockBackend.shared
-            return Services(auth: m, cases: m, contributions: m, circle: m, notifications: m, guarantor: m, committee: m)
+            return Services(auth: m, cases: m, contributions: m, circle: m, notifications: m, guarantor: m, committee: m, admin: m)
         }
     }
 }

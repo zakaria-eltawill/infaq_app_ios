@@ -27,6 +27,7 @@ enum Route: Hashable {
     case editCase(String)
     case committeeChange(String)
     case committeeStory(String)
+    case admin
 }
 
 @Observable
@@ -81,6 +82,7 @@ final class AppState {
             else if v == "new-case" { composingCase = true }
             else if v.hasPrefix("case:") { paths[tab] = [.caseDetail(String(v.dropFirst(5)))] }
             else if v == "notifications" { paths[tab] = [.notifications] }
+            else if v == "admin" { paths[tab] = [.admin] }
             else if v == "guarantor" { paths[tab] = [.guarantor] }
             else if v.hasPrefix("delivery:") { paths[tab] = [.guarantor, .delivery(String(v.dropFirst(9)))] }
             else if v.hasPrefix("change:") { paths[tab] = [.committeeChange(String(v.dropFirst(7)))] }

@@ -4,7 +4,7 @@ import Observation
 /// In-memory backend for development and UI tests. Case texts are SAMPLE data written for the mock,
 /// not copy from the web app; every UI string lives in the views.
 @Observable
-final class MockBackend: AuthService, CaseService, ContributionService, CircleService, NotificationService, GuarantorService, CommitteeService {
+final class MockBackend: AuthService, CaseService, ContributionService, CircleService, NotificationService, GuarantorService, CommitteeService, AdminService {
     static let shared = MockBackend()
 
     enum Scenario: String, CaseIterable, Identifiable {
@@ -501,5 +501,74 @@ final class MockBackend: AuthService, CaseService, ContributionService, CircleSe
         pendingStories[caseId] = (story, .now)
         c.closedAt = .now
         overrides[caseId] = c
+    }
+
+    // MARK: Admin (sample members are mock data)
+    private var adminInvites: [AdminInvite] = [
+        AdminInvite(id: "i1", state: .active, createdAt: MockBackend.date(-2), expiresAt: MockBackend.date(5)),
+        AdminInvite(id: "i2", state: .used, createdAt: MockBackend.date(-12), expiresAt: MockBackend.date(-5), usedByName: "نادية الترهوني"),
+        AdminInvite(id: "i3", state: .expired, createdAt: MockBackend.date(-30), expiresAt: MockBackend.date(-23)),
+    ]
+    private var others: [Member] = [
+        Member(id: "u2", username: "sami", fullNameAr: "سامي الورفلي", roles: [.member, .committee], status: .active, phone: "+218910000000",
+               address: "حي الأندلس، طرابلس", createdAt: MockBackend.date(-90), profileComplete: true, charterAcceptedAt: MockBackend.date(-89)),
+        Member(id: "u3", username: "huda", fullNameAr: "هدى بن علي", roles: [.member, .committee], status: .active, phone: "+218920000002",
+               address: "قرقارش، طرابلس", createdAt: MockBackend.date(-88), profileComplete: true, charterAcceptedAt: MockBackend.date(-88)),
+        Member(id: "u4", username: "omar", fullNameAr: "عمر الفيتوري", roles: [.member, .committee], status: .active, phone: "+218910000004",
+               address: "سوق الجمعة، طرابلس", createdAt: MockBackend.date(-80), profileComplete: true, charterAcceptedAt: MockBackend.date(-79)),
+        Member(id: "u5", username: "nadia", fullNameAr: "نادية الترهوني", roles: [.member], status: .active, phone: "+218920000001",
+               address: "بن عاشور، طرابلس", createdAt: MockBackend.date(-10), profileComplete: true, charterAcceptedAt: nil),
+        Member(id: "u6", username: "ibrahim", fullNameAr: nil, roles: [.member], status: .active, phone: nil, address: nil,
+               createdAt: MockBackend.date(-3), profileComplete: false, charterAcceptedAt: nil),
+        Member(id: "u7", username: "khaled", fullNameAr: "خالد المصراتي", roles: [.member, .auditor], status: .paused, phone: "+218910000007",
+               address: "مصراتة", createdAt: MockBackend.date(-70), profileComplete: true, charterAcceptedAt: MockBackend.date(-69)),
+    ]
+    private var me: Member {
+        Member(id: user.id, username: user.username, fullNameAr: user.fullNameAr, roles: user.roles, status: .active, phone: "+218910000001",
+               address: "حي الأندلس، طرابلس", createdAt: user.createdAt, profileComplete: user.profileComplete, charterAcceptedAt: user.charterAcceptedAt)
+    }
+    func invites() async throws -> [AdminInvite] { try await wait(); return adminInvites }
+    func members() async throws -> [Member] { try await wait(); return [me] + others }
+    func createInvite() async throws -> OneTimeLink {
+        try await wait()
+        let link = OneTimeLink(token: Self.token(), expiresAt: Self.date(7))
+        adminInvites.insert(AdminInvite(id: UUID().uuidString, state: .active, createdAt: .now, expiresAt: link.expiresAt), at: 0)
+        return link
+    }
+    func revokeInvite(id: String) async throws {
+        try await wait()
+        guard let i = adminInvites.firstIndex(where: { $0.id == id }) else { throw ServiceError(status: 404) }
+        guard adminInvites[i].state == .active else { throw ServiceError(status: 409, code: adminInvites[i].state == .used ? "INVITE_USED" : "INVITE_REVOKED") }
+        adminInvites[i].state = .revoked
+    }
+    func setRoles(userId: String, roles: [Role]) async throws {
+        try await wait()
+        let all = [me] + others
+        guard let m = all.first(where: { $0.id == userId }) else { throw ServiceError(status: 404) }
+        guard m.status == .active else { throw ServiceError(status: 409, code: "USER_NOT_ACTIVE") }
+        if roles.contains(.auditor) && (roles.contains(.committee) || roles.contains(.admin)) { throw ServiceError(status: 400, code: "AUDITOR_EXCLUSIVE") }
+        let committee = all.filter { $0.status == .active && $0.roles.contains(.committee) && $0.id != userId }.count + (roles.contains(.committee) ? 1 : 0)
+        if committee > 5 { throw ServiceError(status: 409, code: "COMMITTEE_FULL") }
+        if committee < 3 && m.roles.contains(.committee) && !roles.contains(.committee) { throw ServiceError(status: 409, code: "COMMITTEE_MINIMUM") }
+        let admins = all.filter { $0.status == .active && $0.roles.contains(.admin) && $0.id != userId }.count + (roles.contains(.admin) ? 1 : 0)
+        if admins < 1 { throw ServiceError(status: 409, code: "LAST_ADMIN") }
+        let full = [Role.member] + roles.filter { $0 != .member }
+        if userId == user.id { role = full.first { $0 != .member } ?? .member }
+        else if let i = others.firstIndex(where: { $0.id == userId }) { others[i].roles = full }
+    }
+    func setStatus(userId: String, status: Member.Status) async throws {
+        try await wait()
+        guard userId != user.id else { throw ServiceError(status: 400, code: "CANNOT_DEACTIVATE_SELF") }
+        guard let i = others.firstIndex(where: { $0.id == userId }) else { throw ServiceError(status: 404) }
+        others[i].status = status
+    }
+    func passwordReset(userId: String) async throws -> OneTimeLink {
+        try await wait()
+        guard ([me] + others).contains(where: { $0.id == userId }) else { throw ServiceError(status: 404) }
+        return OneTimeLink(token: Self.token(), expiresAt: Self.date(1))
+    }
+    private static func token() -> String {
+        let chars = Array("abcdefghijkmnpqrstuvwxyz23456789")
+        return String((0..<22).map { _ in chars.randomElement()! })
     }
 }

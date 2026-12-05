@@ -50,6 +50,7 @@ struct ShellView: View {
                     case .editCase(let id): CaseEditView(id: id)
                     case .committeeChange(let id): CommitteeChangeView(id: id)
                     case .committeeStory(let id): StoryReviewView(id: id)
+                    case .admin: AdminView()
                     }
                 }
         }

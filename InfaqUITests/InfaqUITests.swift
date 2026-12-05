@@ -448,6 +448,38 @@ final class InfaqUITests: XCTestCase {
         snap("b2")
     }
 
+    func testAdminInvitesAndManagesMembers() {
+        launch("-uiTestSignedIn", "-role", "ADMIN", "-tab", "me")
+        reveal(app.buttons.containing(NSPredicate(format: "label CONTAINS 'الإدارة — الدعوات والأعضاء'")).firstMatch).tap()
+        let invite = app.buttons["admin.invite"]
+        XCTAssertTrue(invite.waitForExistence(timeout: 6))
+        snap("a1")
+        invite.tap()
+        XCTAssertTrue(app.staticTexts["admin.link"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.staticTexts["بانتظار الاستخدام (2)"].waitForExistence(timeout: 4))
+        snap("a2")
+
+        // Removing a committee member below 3 is refused with the server's reason.
+        reveal(app.buttons.matching(identifier: "admin.الأدوار").element(boundBy: 1)).tap()
+        let committee = app.switches["اللجنة"].firstMatch
+        XCTAssertTrue(committee.waitForExistence(timeout: 4))
+        committee.tap()
+        app.buttons["admin.review"].tap()
+        XCTAssertTrue(app.staticTexts["يُزال من اللجنة."].waitForExistence(timeout: 3))
+        snap("a3")
+        app.buttons["admin.confirm"].tap()
+        XCTAssertTrue(app.staticTexts["لا تقلّ اللجنة عن 3 أعضاء. أضف البديل أولًا، ثم أزل هذا العضو."].waitForExistence(timeout: 6))
+        app.buttons["إلغاء"].tap()
+
+        // Pause a member.
+        reveal(app.buttons["admin.إيقاف مؤقت"].firstMatch).tap()
+        let confirm = app.buttons["admin.confirm"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 4))
+        confirm.tap()
+        XCTAssertTrue(app.staticTexts["موقوف مؤقتًا"].firstMatch.waitForExistence(timeout: 6))
+        snap("a4")
+    }
+
     func testDarkModeSwitchPersists() {
         launch("-uiTestSignedIn", "-tab", "me")
         let toggle = reveal(app.switches["المظهر الداكن"])

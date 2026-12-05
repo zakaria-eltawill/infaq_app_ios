@@ -51,6 +51,7 @@
 		9B5E011CF8A302A946A78CFE /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = C010588D2DE532D391996D41 /* Typography.swift */; };
 		AD3A569B27B4387BC7D8CB40 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A6F43D53001D10A7AB7074C /* AppState.swift */; };
 		B3DC0B1931EA5A5B4A7F3348 /* BankAccountCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8E8901A91E9DEB9AB5B6BE1 /* BankAccountCard.swift */; };
+		B888D26E3B5FF2E41C6C1D26 /* AdminView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBCAA7CB90106713C51DE653 /* AdminView.swift */; };
 		BB4BC27BC538FCC8ED7C8396 /* CommitteeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9AB8AA4B6D3C5DA5B698744 /* CommitteeView.swift */; };
 		BDBE617D9DAA6A0E4B4C5FDC /* SplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E41A9A46878427856E124C9 /* SplashView.swift */; };
 		C1B68B5F9156E94EAF4FFF49 /* InfaqApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A946608840F2CCCED0BC34A /* InfaqApp.swift */; };
@@ -133,6 +134,7 @@
 		EF5B78084B5A501AB44F6035 /* Basics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Basics.swift; sourceTree = "<group>"; };
 		F0B97FD33F210A59F56DFBFA /* SplashAndLogin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplashAndLogin.swift; sourceTree = "<group>"; };
 		F74CB67E5C80D5D2525E3075 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		FBCAA7CB90106713C51DE653 /* AdminView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -182,6 +184,14 @@
 				7845FA6EC4E28DFA9C3BED5C /* Resources */,
 			);
 			path = Infaq;
+			sourceTree = "<group>";
+		};
+		51D46DAC2F8158613169FB14 /* Admin */ = {
+			isa = PBXGroup;
+			children = (
+				FBCAA7CB90106713C51DE653 /* AdminView.swift */,
+			);
+			path = Admin;
 			sourceTree = "<group>";
 		};
 		57907F438F80788D89C8B526 /* Committee */ = {
@@ -353,6 +363,7 @@
 		DB50496E0CAEC41874E380EB /* Features */ = {
 			isa = PBXGroup;
 			children = (
+				51D46DAC2F8158613169FB14 /* Admin */,
 				BEBF2892CA244301B675DFE8 /* Auth */,
 				42344D9C5B53C80589B91B59 /* Cases */,
 				57907F438F80788D89C8B526 /* Committee */,
@@ -488,6 +499,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B888D26E3B5FF2E41C6C1D26 /* AdminView.swift in Sources */,
 				AD3A569B27B4387BC7D8CB40 /* AppState.swift in Sources */,
 				316E6E2B033FE3650375E964 /* AuthComponents.swift in Sources */,
 				3AEA607E6639AB029E96E01E /* AuthModels.swift in Sources */,

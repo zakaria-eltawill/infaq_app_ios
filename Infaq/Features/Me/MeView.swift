@@ -114,7 +114,7 @@ struct MeView: View {
             menuRow(icon: "bell", title: "التنبيهات", sub: app.unread > 0 ? "\(app.unread) غير مقروءة" : nil) { app.push(.notifications) }
             if guaranteed > 0 { divider; menuRow(icon: "tab-guarantees", title: "ضماناتي") { app.push(.guarantor) } }
             if u.isCommittee { divider; menuRow(icon: "tab-committee", title: "اللجنة — المراجعة والتقييم") { app.select(.committee) } }
-            if u.isAdmin { divider; menuRow(icon: "user-plus", title: "الإدارة — الدعوات والأعضاء") {} }
+            if u.isAdmin { divider; menuRow(icon: "user-plus", title: "الإدارة — الدعوات والأعضاء") { app.push(.admin) } }
             divider
             HStack {
                 HStack(spacing: 12) {

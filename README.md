@@ -34,6 +34,7 @@ Set these in *Edit Scheme → Run → Arguments*. The UI tests use them too.
 | `-open case:<id>` / `notifications` / `guarantor` / `delivery:<id>` / `outcome:<id>` / `review:<id>` / `complete:<id>` | Deep entry. Mock ids: `c-focus`, `c-q1`, `c-q2`, `c-n1`, `c-g1`, `c-done`, `c-r1`, `c-r2` |
 | `-open new-case` | Opens the new-case wizard |
 | `-open edit:<id>` | Opens the case editor (the guarantor's own cases: `c-n1`, `c-g1`) |
+| `-open admin` | Admin page (launch with `-role ADMIN`) |
 | `-open change:<id>` / `story:<id>` | Committee: a case's edits (`c-q1` has one waiting) / an impact story (`c-done2` waits for publishing) |
 | `-open join:<token>` / `register:<token>` / `reset:<token>` / `onboarding` | Invite, registration, password reset, onboarding. Mock tokens: any token is valid; for invites `expired`, `used`, `revoked`, `unknown` and `fail` show those states, and for reset `expired` is invalid. The usernames `adam` and `taken` are already in use |
 
@@ -119,6 +120,7 @@ Fifteen flows, all against the mock:
 - the wizard blocked at the guarantee limit
 - a case edit sent to the committee, then withdrawn
 - editing the bank account (IBAN shape and checksum)
+- admin: an invite link, the committee-minimum rule on roles, pausing a member
 - the committee approving a guarantor's edit, publishing an impact story, flagging and approving an emergency
 - tabs and case segments
 - the contribution sheet
@@ -144,9 +146,9 @@ Built:
 - the completion ceremony
 - the committee board and case review (scoring, decision, emergency escalation, publishing or demoting the focus case, moving a case to delivery)
 - committee review of guarantors' edits (word-level diff) and of impact stories
+- admin: invite links, invites list, members with roles, password-reset links, pause / remove / reactivate
 
 Not yet ported (see `docs/SCREENS.md`):
-- admin
 
 Screens that aren't built show a developer-only `TODO` marker. They contain no product copy.
 

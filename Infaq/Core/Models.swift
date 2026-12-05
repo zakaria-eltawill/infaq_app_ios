@@ -354,3 +354,34 @@ struct OutcomeStory: Equatable {
     var publishedStory: String?
     var viewerCanPublish: Bool
 }
+
+// MARK: Admin (`/admin`)
+
+/// `GET invites`
+struct AdminInvite: Identifiable, Equatable {
+    enum State: Equatable { case active, used, revoked, expired }
+    var id: String
+    var state: State
+    var createdAt: Date
+    var expiresAt: Date
+    var usedByName: String?
+}
+
+/// `GET users`
+struct Member: Identifiable, Equatable {
+    enum Status: String, Equatable { case active = "ACTIVE", paused = "PAUSED", left = "LEFT" }
+    var id: String
+    var username: String
+    var fullNameAr: String?
+    var roles: [Role]
+    var status: Status
+    var phone: String?
+    var address: String?
+    var createdAt: Date
+    var profileComplete: Bool
+    var charterAcceptedAt: Date?
+    var displayName: String { fullNameAr ?? username }
+}
+
+/// A one-time link the server shows once (`POST invites`, `POST users/{id}/password-reset`).
+struct OneTimeLink: Equatable { var token: String; var expiresAt: Date }
