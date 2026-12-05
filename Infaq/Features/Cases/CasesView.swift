@@ -49,7 +49,7 @@ struct CasesView: View {
                 Text("الحالات").font(Typo.display(28)).foregroundStyle(Palette.emph)
                 Spacer()
                 if tab == .queue {
-                    Button {} label: { HStack(spacing: 6) { Icon("plus", size: 18); Text("اطرح حالة") } }
+                    Button { app.composingCase = true } label: { HStack(spacing: 6) { Icon("plus", size: 18); Text("اطرح حالة") } }
                         .buttonStyle(InfaqButtonStyle(variant: .secondary))
                 }
             }
@@ -98,7 +98,7 @@ struct CasesView: View {
         }
         SectionTitle(title: "في الانتظار", note: "تُفتح بالترتيب")
         if b.waiting.isEmpty {
-            EmptyStateCard(heading: "لا أحد ينتظر الآن", message: "الطابور فارغ\(b.focus.isEmpty ? "" : " بعد حالة التركيز"). إن عرفتَ أهل حاجة بنفسك، كن ضامنهم.", actionTitle: "اطرح حالة") {}
+            EmptyStateCard(heading: "لا أحد ينتظر الآن", message: "الطابور فارغ\(b.focus.isEmpty ? "" : " بعد حالة التركيز"). إن عرفتَ أهل حاجة بنفسك، كن ضامنهم.", actionTitle: "اطرح حالة") { app.composingCase = true }
         } else {
             VStack(spacing: 8) {
                 ForEach(Array(b.waiting.enumerated()), id: \.element.id) { i, c in

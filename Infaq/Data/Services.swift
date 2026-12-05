@@ -42,6 +42,10 @@ protocol CaseService {
     func caseDetail(id: String) async throws -> CaseItem
     /// `POST cases/{id}/offers {offerText}` — 409 (already offered) counts as sent.
     func offer(caseId: String, text: String) async throws
+    /// `GET cases/submission` — how many cases this member guarantees, and the limit.
+    func submission() async throws -> SubmissionStatus
+    /// `POST cases` — 400 when the limit was reached meanwhile.
+    func submitCase(_ d: CaseDraft) async throws
 }
 struct ContributionReceipt: Equatable { var method: ContributionMethod; var amount: Double?; var items: [String]; var referenceCode: String?; var confirmer: Confirmer }
 protocol ContributionService {

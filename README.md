@@ -26,11 +26,13 @@ Set these in *Edit Scheme → Run → Arguments*. The UI tests use them too.
 | `-uiTestSignedIn` | Start signed in |
 | `-uiTestEmpty` | Empty circle (no cases), like the live circle at launch |
 | `-uiTestReset` | Clear stored state (drafts, theme) and skip the splash wait. Also turns off iOS strong-password autofill, which would overwrite typed test passwords |
+| `-caseLimit <n>` | Mock limit on cases a member can guarantee at once (default 2; `1` shows the «بين يديك…» block in the wizard) |
 | `-profile incomplete` / `charter` | Signed-in user who still has to complete their profile / sign the charter |
 | `-role COMMITTEE` / `ADMIN` / `AUDITOR` | Sign in with that role (adds the «اللجنة» tab) |
 | `-theme light` / `dark` | Force a theme |
 | `-tab cases` / `ledger` / `committee` / `me` | Open on a tab |
 | `-open case:<id>` / `notifications` / `guarantor` / `delivery:<id>` / `outcome:<id>` / `review:<id>` / `complete:<id>` | Deep entry. Mock ids: `c-focus`, `c-q1`, `c-q2`, `c-n1`, `c-g1`, `c-done`, `c-r1`, `c-r2` |
+| `-open new-case` | Opens the new-case wizard |
 | `-open join:<token>` / `register:<token>` / `reset:<token>` / `onboarding` | Invite, registration, password reset, onboarding. Mock tokens: any token is valid; for invites `expired`, `used`, `revoked`, `unknown` and `fail` show those states, and for reset `expired` is invalid. The usernames `adam` and `taken` are already in use |
 
 **Developer menu:** triple-tap the logo. It switches role and sample data set, makes the next request fail, and changes the theme.
@@ -102,7 +104,7 @@ The **content** (cards, colours, type, every Arabic string) follows the web app'
 xcodebuild test -project Infaq.xcodeproj -scheme Infaq -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
 
-Twelve flows, all against the mock:
+Fifteen flows, all against the mock:
 - login validation and sign-in
 - invite → register → charter (scroll, then hold to sign) → profile → onboarding → home
 - a taken or malformed username, flagged while typing
@@ -110,6 +112,9 @@ Twelve flows, all against the mock:
 - completing an incomplete profile
 - signing a pending charter, then swiping onboarding in RTL
 - password reset, then back to login
+- a network offer sent to the guarantor
+- the new-case wizard, all five steps through the two-second hold, then «ضماناتي»
+- the wizard blocked at the guarantee limit
 - tabs and case segments
 - the contribution sheet
 - delivery report → impact report → completion ceremony
@@ -122,6 +127,8 @@ Built:
 - animated splash and login
 - invite (join), registration (account, charter with hold-to-sign, profile), password reset
 - onboarding (four screens), the charter gate and complete-profile
+- the network offer sheet
+- the new-case wizard (five steps, autosaved draft, hold-to-sign trust certificate)
 - home with the contribution sheet
 - cases (queue, network, completed) and case detail
 - ledger
@@ -132,8 +139,7 @@ Built:
 - the committee board and case review (scoring and decision)
 
 Not yet ported (see `docs/SCREENS.md`):
-- the new-case wizard and case editing
-- the network offer sheet
+- case editing
 - committee change and story review, emergency escalation, and publish/demote focus
 - editing the bank account
 - admin

@@ -30,6 +30,10 @@ struct ShellView: View {
         .fullScreenCover(item: Binding(get: { app.ceremony }, set: { app.ceremony = $0 })) { r in
             CompletionView(id: r.id).environment(app)
         }
+        .fullScreenCover(isPresented: Binding(get: { app.composingCase }, set: { app.composingCase = $0 })) {
+            NewCaseWizard(userId: app.user?.id ?? "").environment(app)
+                .environment(\.layoutDirection, .rightToLeft)
+        }
     }
 
     @ViewBuilder private func stack(_ tab: Tab) -> some View {

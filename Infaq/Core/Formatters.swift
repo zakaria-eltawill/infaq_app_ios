@@ -33,7 +33,6 @@ enum Fmt {
         let c = Calendar(identifier: .gregorian).dateComponents([.day, .month], from: d)
         return "\(c.day!) \(months[c.month! - 1])"
     }
-    /// Arabic-Indic / Persian digits and «٫» → Western, for parsing typed amounts.
     /// First name (`fi`): the first word, or the first two when the first is عبد/أبو/ابو/أم/ام
     /// or the second is الدين/الله/الإسلام/الاسلام.
     static func firstName(_ full: String) -> String {
@@ -42,6 +41,12 @@ enum Fmt {
         if w.count > 1, ["عبد", "أبو", "ابو", "أم", "ام"].contains(a) || ["الدين", "الله", "الإسلام", "الاسلام"].contains(w[1]) { return "\(a) \(w[1])" }
         return a
     }
+    /// `ec`: «d month YYYY».
+    static func fullDate(_ d: Date) -> String {
+        let c = Calendar(identifier: .gregorian).dateComponents([.year, .day, .month], from: d)
+        return "\(c.day!) \(months[c.month! - 1]) \(c.year!)"
+    }
+    /// Arabic-Indic / Persian digits and «٫» → Western, for parsing typed amounts.
     static func westernDigits(_ s: String) -> String {
         String(s.map { ch -> Character in
             if let v = ch.unicodeScalars.first?.value, (0x0660...0x0669).contains(v) || (0x06F0...0x06F9).contains(v) {
@@ -86,6 +91,7 @@ enum Plural {
     static let contribution = PluralForms(one: "مساهمة واحدة", two: "مساهمتان", few: "مساهمات", many: "مساهمة", other: "مساهمة")
     static let week = PluralForms(one: "أسبوع واحد", two: "أسبوعان", few: "أسابيع", many: "أسبوعًا", other: "أسبوع")
     static let caseForm = PluralForms(one: "حالة واحدة", two: "حالتان", few: "حالات", many: "حالة", other: "حالة")
+    static let caseFormAcc = PluralForms(one: "حالة واحدة", two: "حالتين", few: "حالات", many: "حالة", other: "حالة")
     static let offer = PluralForms(one: "عرض واحد", two: "عرضان", few: "عروض", many: "عرضًا", other: "عرض")
     static let person = PluralForms(one: "شخص واحد", two: "فردين", few: "أفراد", many: "فردًا", other: "فرد")
 

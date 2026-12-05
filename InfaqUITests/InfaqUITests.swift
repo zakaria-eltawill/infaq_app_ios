@@ -202,6 +202,85 @@ final class InfaqUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["وصل عرضك للضامن"].waitForExistence(timeout: 6))
     }
 
+    // MARK: New case
+
+    private func snap(_ name: String) {
+        guard let dir = ProcessInfo.processInfo.environment["SNAP_DIR"] else { return }
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/\(name).png"))
+    }
+
+    func testNewCaseWizardSubmitsToCommittee() {
+        launch("-uiTestSignedIn", "-tab", "cases")
+        reveal(app.buttons["اطرح حالة"].firstMatch).tap()
+
+        // 1 النوع — «نستمر» without choices shows both errors.
+        let next = app.buttons["newcase.next"]
+        XCTAssertTrue(next.waitForExistence(timeout: 6))
+        snap("w1")
+        reveal(next).tap()
+        XCTAssertTrue(app.staticTexts["اختر نوع الحالة."].waitForExistence(timeout: 3))
+        app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'حالة مالية'")).firstMatch.tap()
+        app.buttons["علاج"].tap()
+        reveal(next).tap()
+
+        // 2 الحاجة
+        let summary = app.textViews["field.وصف الحاجة"].exists ? app.textViews["field.وصف الحاجة"] : app.textFields["field.وصف الحاجة"]
+        XCTAssertTrue(summary.waitForExistence(timeout: 4))
+        summary.tap(); summary.typeText("Surgery for a mother of three; insurance covers part.")
+        let amount = app.textFields["field.المبلغ المطلوب"]
+        amount.tap(); amount.typeText("8000")
+        let size = app.textFields["field.كم فردًا تخدم هذه الحالة؟"]
+        size.tap(); size.typeText("4")
+        dismissKeyboard(from: "قد يظهر للأعضاء في عنوان الحالة، بلا أسماء.")
+        snap("w2")
+        reveal(app.buttons["newcase.next"]).tap()
+
+        // 3 أهل الحالة — with one piece of evidence.
+        let name = app.textFields["field.الاسم الكامل"]
+        XCTAssertTrue(name.waitForExistence(timeout: 4))
+        name.tap(); name.typeText("Sample Name")
+        let phone = app.textFields["field.رقم الهاتف"]
+        phone.tap(); phone.typeText("0912345678")
+        let addr = app.textFields["field.الحي والمدينة"]
+        addr.tap(); addr.typeText("Hay Al-Andalus, Tripoli")
+        let sit = app.textViews["field.وضع أهل الحالة"].exists ? app.textViews["field.وضع أهل الحالة"] : app.textFields["field.وضع أهل الحالة"]
+        reveal(sit).tap(); sit.typeText("The father works part-time; savings ran out.")
+        dismissKeyboard(from: "الإثباتات")
+        reveal(app.buttons["evidence.add"]).tap()
+        let ev = app.textFields["field.ما الإثبات؟"]
+        XCTAssertTrue(ev.waitForExistence(timeout: 3))
+        ev.tap(); ev.typeText("Hospital cost estimate")
+        dismissKeyboard(from: "الإثباتات")
+        reveal(app.buttons["قدّمه أهل الحالة بأنفسهم"]).tap()
+        reveal(app.buttons["evidence.confirm"]).tap()
+        XCTAssertTrue(app.staticTexts["Hospital cost estimate"].waitForExistence(timeout: 3))
+        snap("w3")
+        reveal(app.buttons["newcase.next"]).tap()
+
+        // 4 صلتك
+        let rel = app.textFields["field.ما صلتك بأهل الحالة؟"]
+        XCTAssertTrue(rel.waitForExistence(timeout: 4))
+        rel.tap(); rel.typeText("Neighbours for ten years")
+        dismissKeyboard(from: "إعلان تعارض المصالح ليس اتهامًا — هو حماية للأمانة ولك. اللجنة تُقدّر الصراحة.")
+        snap("w4")
+        reveal(app.buttons["newcase.next"]).tap()
+
+        // 5 الأمانة — hold two seconds.
+        let hold = app.descendants(matching: .any)["newcase.hold"]
+        XCTAssertTrue(hold.waitForExistence(timeout: 4))
+        snap("w5")
+        reveal(hold).press(forDuration: 2.4)
+        XCTAssertTrue(app.staticTexts["وصلت الحالة إلى اللجنة"].waitForExistence(timeout: 6))
+        snap("w6")
+        app.buttons["newcase.done"].tap()
+        XCTAssertTrue(app.staticTexts["ضماناتي"].waitForExistence(timeout: 6))
+    }
+
+    func testNewCaseBlockedAtLimit() {
+        launch("-uiTestSignedIn", "-caseLimit", "1", "-open", "new-case")
+        XCTAssertTrue(app.buttons["إلى ضماناتي"].waitForExistence(timeout: 6))
+    }
+
     // MARK: Guarantor → completion ceremony
 
     func testDeliveryThenOutcomeEndsInCeremony() {

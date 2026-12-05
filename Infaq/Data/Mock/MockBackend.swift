@@ -106,6 +106,19 @@ final class MockBackend: AuthService, CaseService, ContributionService, CircleSe
     private var delivery: [String: (String, Date, String?)] = [:]
     private var pendingStories: [String: String] = [:]
     private var offered: Set<String> = []
+    /// Cases submitted from the wizard (mock only).
+    private(set) var submittedCases: [CaseDraft] = []
+    var caseLimit = 2
+    func submission() async throws -> SubmissionStatus {
+        try await wait()
+        let active = 1 + submittedCases.count
+        return SubmissionStatus(canSubmit: active < caseLimit, activeCases: active, limit: caseLimit)
+    }
+    func submitCase(_ d: CaseDraft) async throws {
+        try await wait()
+        guard 1 + submittedCases.count < caseLimit else { throw ServiceError(status: 400) }
+        submittedCases.append(d)
+    }
     func offer(caseId: String, text: String) async throws {
         try await wait()
         offered.insert(caseId)

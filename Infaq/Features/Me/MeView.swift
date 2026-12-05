@@ -183,16 +183,17 @@ struct ContributionRow: View {
 /// Switch (`Ac`): 52×30 track, 22 knob.
 struct InfaqSwitch: View {
     @Binding var isOn: Bool
+    var tint: Color = Palette.solid      // clay-ink for «فكّ رقبة»
     var body: some View {
         Button { withAnimation(Motion.bouncy) { isOn.toggle() } } label: {
-            ZStack(alignment: isOn ? .trailing : .leading) {
-                Capsule().fill(isOn ? Palette.solid : .clear)
-                    .overlay(Capsule().strokeBorder(isOn ? .clear : Palette.edge, lineWidth: 1.5))
-                Circle().fill(isOn ? Palette.paper : Palette.edge).frame(width: 22, height: 22).padding(4)
-            }
+            // Web RTL switch: off → knob at the start (right); on → knob slides to the left.
+            Circle().fill(isOn ? Palette.paper : Palette.edge).frame(width: 22, height: 22)
+                .frame(maxWidth: .infinity, alignment: isOn ? .leading : .trailing)
+                .padding(4)
             .frame(width: 52, height: 30)
+            .background(Capsule().fill(isOn ? tint : .clear))
+            .overlay(Capsule().strokeBorder(isOn ? .clear : Palette.edge, lineWidth: 1.5))
             .environment(\.layoutDirection, .leftToRight)
-            .scaleEffect(x: -1) // web RTL: "on" knob sits at the left
             .frame(width: 52, height: 44)
         }
         .buttonStyle(.plain)

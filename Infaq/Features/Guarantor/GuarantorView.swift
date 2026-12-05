@@ -32,7 +32,7 @@ struct GuarantorView: View {
             }
             if items != nil && current.isEmpty {
                 EmptyStateCard(heading: past.isEmpty ? "لم تضمن حالة بعد" : "لا حالة بين يديك الآن",
-                               message: "تعرف أهل حالة محتاجة؟ اطرحها، وتكون أنت ضامنها.", actionTitle: "اطرح حالة") {}
+                               message: "تعرف أهل حالة محتاجة؟ اطرحها، وتكون أنت ضامنها.", actionTitle: "اطرح حالة") { app.composingCase = true }
             }
             if items != nil {
                 RoleSteps(current: step, network: allNetwork)

@@ -49,14 +49,14 @@ struct HomeView: View {
                 SectionTitle(title: "رحلة هذه الحالة")
                 JourneyCard(current: 2).padding(.horizontal, 6).padding(.vertical, 20).frame(maxWidth: .infinity).card().riseIn(2)
             } else {
-                EmptyStateCard(heading: "لا حالة تركيز بعد", message: "الدائرة تتأسس. أول حالة تصل من ضامن يعرف أهلها.", actionTitle: "اطرح حالة") {}
+                EmptyStateCard(heading: "لا حالة تركيز بعد", message: "الدائرة تتأسس. أول حالة تصل من ضامن يعرف أهلها.", actionTitle: "اطرح حالة") { app.composingCase = true }
             }
 
             if model.loaded {
                 if let done = model.completed { CompletedCard(c: done) }
                 if model.focus != nil, let next = model.next { NextCard(c: next) }
                 if model.focus != nil {
-                    Button {} label: { TextLinkLabel(text: "تعرف حالة محتاجة؟ اطرح حالة") }
+                    Button { app.composingCase = true } label: { TextLinkLabel(text: "تعرف حالة محتاجة؟ اطرح حالة") }
                         .buttonStyle(PressScale()).frame(maxWidth: .infinity)
                 }
                 if let circle = model.circle {

@@ -127,6 +127,7 @@ struct PasswordEye: View {
 struct HoldToSign: View {
     var locked: Bool
     var duration: Duration = .milliseconds(1250)
+    var texts: HoldTexts = .charter
     var onConfirm: () -> Void
     enum Stage { case ready, holding, done }
     @State private var stage: Stage = .ready
@@ -147,7 +148,7 @@ struct HoldToSign: View {
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 14) }
 
     private var lockedView: some View {
-        label("hold-lock", "أكمل القراءة حتى النهاية أولًا")
+        label("hold-lock", texts.locked)
             .foregroundStyle(Palette.disabledInk)
             .frame(maxWidth: .infinity, minHeight: 60)
             .background(shape.fill(Palette.disabledBg))
@@ -156,7 +157,7 @@ struct HoldToSign: View {
     }
 
     private var doneView: some View {
-        label("hold-check", "وقّعتَ الميثاق")
+        label("hold-check", texts.done)
             .foregroundStyle(Palette.onSolid)
             .frame(maxWidth: .infinity, minHeight: 60)
             .background(shape.fill(Palette.solid))
@@ -170,7 +171,7 @@ struct HoldToSign: View {
 
     private var readyView: some View {
         let press = DragGesture(minimumDistance: 0).onChanged { _ in begin() }.onEnded { _ in release() }
-        return label("hold-key", stage == .holding ? "واصل الضغط…" : "اضغط مطوّلًا لتوقّع")
+        return label("hold-key", stage == .holding ? texts.holding : texts.ready)
             .foregroundStyle(Palette.ink)
             .frame(maxWidth: .infinity, minHeight: 60)
             .background(alignment: .leading) { fillLayer }
@@ -182,10 +183,10 @@ struct HoldToSign: View {
             .contentShape(Rectangle())
             .gesture(press)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("اضغط مطوّلًا لتوقيع الميثاق")
+            .accessibilityLabel(texts.accessibility)
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { begin() }
-            .accessibilityIdentifier("charter.hold")
+            .accessibilityIdentifier(texts.identifier)
     }
 
     private func label(_ icon: String, _ text: String) -> some View {
@@ -209,6 +210,20 @@ struct HoldToSign: View {
         stage = .ready
         withAnimation(.timingCurve(0.23, 1, 0.32, 1, duration: 0.2)) { fill = 0 }
     }
+}
+
+/// Labels for each hold stage (web `Ri` `text` + `label`).
+struct HoldTexts {
+    var locked = ""
+    var ready: String
+    var holding = "واصل الضغط…"
+    var done: String
+    var accessibility: String
+    var identifier: String
+    static let charter = HoldTexts(locked: "أكمل القراءة حتى النهاية أولًا", ready: "اضغط مطوّلًا لتوقّع", done: "وقّعتَ الميثاق",
+                                   accessibility: "اضغط مطوّلًا لتوقيع الميثاق", identifier: "charter.hold")
+    static let trust = HoldTexts(ready: "اضغط مطوّلًا للتوقيع", done: "نرسلها للجنة",
+                                 accessibility: "اضغط مطوّلًا لتوقيع شهادة الأمانة", identifier: "newcase.hold")
 }
 
 extension Duration {

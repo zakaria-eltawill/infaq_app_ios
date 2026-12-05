@@ -41,6 +41,8 @@ final class AppState {
     var reloadToken = UUID()
     /// Completion ceremony (`/cases/:id/complete`) — full-screen, outside the shell.
     var ceremony: CeremonyRoute?
+    /// New-case wizard (`/cases/new`) — a full-screen cover over the shell.
+    var composingCase = false
     /// Cases screen segment, shared so other screens can deep-link to «المكتملة».
     var casesTab: CasesTab = .queue
 
@@ -60,6 +62,7 @@ final class AppState {
         let args = ProcessInfo.processInfo.arguments
         if args.contains("-uiTestSignedIn") { MockBackend.shared.signedIn = true }
         if args.contains("-uiTestEmpty") { MockBackend.shared.scenario = .empty }
+        if let i = args.firstIndex(of: "-caseLimit"), i + 1 < args.count, let n = Int(args[i + 1]) { MockBackend.shared.caseLimit = n }
         if let i = args.firstIndex(of: "-profile"), i + 1 < args.count {
             if args[i + 1] == "incomplete" { MockBackend.shared.profileComplete = false }
             if args[i + 1] == "charter" { MockBackend.shared.needsCharter = true }
@@ -72,6 +75,7 @@ final class AppState {
             let v = args[i + 1]
             if let r = AuthRoute(arg: v) { authRoute = r }
             else if v == "onboarding" { pendingOnboarding = true }
+            else if v == "new-case" { composingCase = true }
             else if v.hasPrefix("case:") { paths[tab] = [.caseDetail(String(v.dropFirst(5)))] }
             else if v == "notifications" { paths[tab] = [.notifications] }
             else if v == "guarantor" { paths[tab] = [.guarantor] }
