@@ -85,6 +85,28 @@ protocol CommitteeService {
     func score(caseId: String, axes: ScoreAxes) async throws
     /// `PATCH cases/{id}/status` APPROVED | REJECTED (+ reason).
     func decide(caseId: String, approve: Bool, reason: String) async throws
+    /// `GET cases/{id}/emergency`
+    func emergency(caseId: String) async throws -> EmergencyInfo?
+    /// `POST cases/{id}/emergency/flag {reason}`
+    func flagEmergency(caseId: String, reason: String) async throws -> EmergencyInfo
+    /// `POST cases/{id}/emergency/approve {version}`
+    func approveEmergency(caseId: String) async throws -> EmergencyInfo
+    /// `POST cases/{id}/demote-focus`
+    func demoteFocus(caseId: String) async throws
+    /// `PATCH cases/{id}/status {FOCUS}`
+    func publishFocus(caseId: String) async throws
+    /// `PATCH cases/{id}/status {DELIVERING}`
+    func moveToDelivery(caseId: String) async throws
+    /// `GET cases/{id}/changes`
+    func changes(caseId: String) async throws -> [CaseChange]
+    /// `POST cases/changes/{id}/approve` — 409 when the change moved on meanwhile.
+    func approveChange(id: String) async throws
+    /// `POST cases/changes/{id}/reject {reason}`
+    func rejectChange(id: String, reason: String) async throws
+    /// `GET cases/{id}/outcome-story`
+    func story(caseId: String) async throws -> OutcomeStory
+    /// `PUT cases/{id}/outcome-story {story}` — 403 for the case's own guarantor.
+    func publishStory(caseId: String, text: String) async throws
 }
 
 /// Dependency container injected through the environment.

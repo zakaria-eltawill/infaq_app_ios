@@ -1,24 +1,37 @@
 import SwiftUI
 
 /// `/committee/cases/:id` «مراجعة حالة» (`ou`) — SCREENS.md §25.
-/// Not yet ported: emergency flag/approve, demote-focus, publish/transition writes, change history (`Dc`).
 struct CommitteeCaseView: View {
     let id: String
     @Environment(AppState.self) private var app
     @State private var data: CommitteeCase?
     @State private var focus: CaseItem?
     @State private var failed: ServiceError?
+    @State private var emergency: EmergencyInfo?
+    @State private var publishing = false
+    @State private var publishError: String?
+    @State private var demoting = false
+    @State private var demoteError: String?
+    @State private var moving = false
+    @State private var moveError: String?
 
     var body: some View {
         Page(title: "مراجعة حالة", note: "كل ما تراه أمانة عندك.") {
             if let d = data {
                 HStack {
-                    Button {} label: { TextLinkLabel(text: "سجل التعديلات") }.buttonStyle(.plain)
+                    Button { app.push(.committeeChange(id)) } label: { TextLinkLabel(text: "سجل التعديلات") }.buttonStyle(.plain).frame(minHeight: 44)
                     Spacer()
                     Text(arrived(d.c.createdAt)).font(Typo.body(12)).foregroundStyle(Palette.chipInk)
                         .padding(.horizontal, 12).padding(.vertical, 6).background(Capsule().fill(Palette.chip))
                 }
                 Hero(d: d).riseIn(0)
+                if let e = emergency, !e.promoted, d.c.track != .network {
+                    EmergencyCard(caseId: id, info: e, viewerIsGuarantor: d.viewerIsGuarantor) { new in
+                        withAnimation(Motion.spring) { emergency = new }
+                        if new.promoted { Task { await load() } }
+                    }
+                    .riseIn(1)
+                }
                 actionCard(d).riseIn(1)
                 if [.submitted, .underReview, .approved].contains(d.c.status) {
                     ScoreSheet(d: d) { await load() }.riseIn(2)
@@ -38,9 +51,29 @@ struct CommitteeCaseView: View {
         failed = nil
         do {
             let d = try await app.services.committee.committeeCase(id: id)
-            withAnimation(Motion.spring) { data = d }
+            let e = try? await app.services.committee.emergency(caseId: id)
+            withAnimation(Motion.spring) { data = d; emergency = e ?? nil }
             focus = try? await app.services.cases.focus()
         } catch { failed = (error as? ServiceError) ?? ServiceError() }
+    }
+
+    private func publish() async {
+        publishing = true; publishError = nil
+        do { try await app.services.committee.publishFocus(caseId: id); app.paths[app.tab] = [] }    // → /committee
+        catch { publishError = "ما قدرنا ننشر الحالة — قد تحتاج إنزال حالة التركيز الحالية أولًا." }
+        publishing = false
+    }
+    private func demote(_ focusId: String) async {
+        demoting = true; demoteError = nil
+        do { try await app.services.committee.demoteFocus(caseId: focusId); focus = try? await app.services.cases.focus() }
+        catch { demoteError = "ما قدرنا ننزّل الحالة الحالية — جرّب مرة ثانية." }
+        demoting = false
+    }
+    private func moveToDelivery() async {
+        moving = true; moveError = nil
+        do { try await app.services.committee.moveToDelivery(caseId: id); await load() }
+        catch { moveError = "ما قدرنا ننقل الحالة — جرّب مرة ثانية." }
+        moving = false
     }
 
     /// `iu`
@@ -61,26 +94,37 @@ struct CommitteeCaseView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("نشر كحالة تركيز").font(Typo.display(19)).foregroundStyle(Palette.emph)
                 if let f = focus {
-                    Text(verbatim: f.confirmedAmount > 0
-                         ? "حالة التركيز الحالية «\(f.summary)» لديها مساهمات مؤكدة — محمية بقاعدة تبذير، ولا يمكن استبدالها حتى تكتمل."
-                         : "حالة التركيز الحالية «\(f.summary)» بلا مساهمات مؤكدة، وهذه الحالة مرتبة أعلى منها في الطابور — يمكن إنزالها لإخلاء الخانة.")
-                        .font(Typo.body(15)).foregroundStyle(Palette.muted)
+                    if f.confirmedAmount == 0 {
+                        Text(verbatim: "حالة التركيز الحالية «\(f.summary)» بلا مساهمات مؤكدة، وهذه الحالة مرتبة أعلى منها في الطابور — يمكن إنزالها لإخلاء الخانة.")
+                            .font(Typo.body(15)).foregroundStyle(Palette.muted)
+                        if let demoteError { InlineAlert(text: demoteError) }
+                        Button("أنزل حالة التركيز الحالية") { Task { await demote(f.id) } }
+                            .buttonStyle(InfaqButtonStyle(variant: .secondary, loading: demoting))
+                    } else {
+                        Text(verbatim: "حالة التركيز الحالية «\(f.summary)» لديها مساهمات مؤكدة — محمية بقاعدة تبذير، ولا يمكن استبدالها حتى تكتمل.")
+                            .font(Typo.body(15)).foregroundStyle(Palette.muted)
+                    }
                 } else {
                     Text("لا توجد حالة تركيز حاليًا — يمكن نشر هذه الحالة مباشرة.").font(Typo.body(15)).foregroundStyle(Palette.muted)
                 }
-                Button("انشر كحالة تركيز") {}.buttonStyle(InfaqButtonStyle(variant: .primary, fullWidth: true)).disabled(focus != nil)
+                if let publishError { InlineAlert(text: publishError) }
+                Button("انشر كحالة تركيز") { Task { await publish() } }
+                    .buttonStyle(InfaqButtonStyle(variant: .primary, fullWidth: true, loading: publishing)).disabled(focus != nil)
+                    .accessibilityIdentifier("committee.publish")
             }
             .padding(.horizontal, 22).padding(.vertical, 20).frame(maxWidth: .infinity, alignment: .leading).card()
+            .animation(Motion.spring, value: focus)
         } else if c.status == .focus {
             VStack(alignment: .leading, spacing: 8) {
                 Text("التسليم").font(Typo.display(19)).foregroundStyle(Palette.emph)
                 if let t = c.targetAmount {
-                    Text("جُمع \(Fmt.amount(c.confirmedAmount)) من \(Fmt.amount(t)) د.ل — \(Int(c.percentFunded))%").font(Typo.body(15)).foregroundStyle(Palette.ink)
+                    Text(verbatim: "جُمع \(Fmt.amount(c.confirmedAmount)) من \(Fmt.amount(t)) د.ل — \u{2066}\(Int(c.percentFunded.rounded(.down)))%\u{2069}").font(Typo.body(15)).foregroundStyle(Palette.ink)
                     Text("تنتقل الحالة تلقائيًا إلى التسليم حين يكتمل تمويلها بتأكيد الضامن. ثم تنشر اللجنة حالة التركيز التالية بقرار منفصل.")
                         .font(Typo.body(12)).foregroundStyle(Palette.faint)
                 } else {
                     Text("حالة بلا مبلغ محدّد — تنقلها اللجنة إلى التسليم حين تكتمل احتياجاتها.").font(Typo.body(15)).foregroundStyle(Palette.muted)
-                    Button("انقل إلى التسليم") {}.buttonStyle(InfaqButtonStyle(variant: .secondary))
+                    if let moveError { InlineAlert(text: moveError) }
+                    Button("انقل إلى التسليم") { Task { await moveToDelivery() } }.buttonStyle(InfaqButtonStyle(variant: .secondary, loading: moving))
                 }
             }
             .padding(.horizontal, 22).padding(.vertical, 20).frame(maxWidth: .infinity, alignment: .leading).card()
@@ -106,7 +150,7 @@ private struct Hero: View {
                 .padding(.horizontal, 20).padding(.vertical, 16).frame(minWidth: 160, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Palette.bg))
             }
-            if d.emergencyRequested && !c.isEmergency || c.isEmergency {
+            if d.emergencyRequested && !c.isEmergency {
                 Text("يطلب الضامن أن تُعامل حالةَ فكّ رقبة." + (c.criticalDate.map { " الموعد الحرج: \(Fmt.dayMonth($0))." } ?? ""))
                     .font(Typo.body(14)).foregroundStyle(Palette.clayInk)
                     .padding(14).frame(maxWidth: .infinity, alignment: .leading)
@@ -285,5 +329,78 @@ private struct ScoreSheet: View {
         } catch {
             self.error = "ما قدرنا نحفظ التقييم — قد تكون أنت ضامن هذه الحالة."
         }
+    }
+}
+
+
+/// Emergency escalation (`ou`, «فكّ رقبة»): flag with a reason, then committee approvals until promoted.
+private struct EmergencyCard: View {
+    let caseId: String
+    let info: EmergencyInfo
+    let viewerIsGuarantor: Bool
+    let onChange: (EmergencyInfo) -> Void
+    @Environment(AppState.self) private var app
+    @State private var flagging = false
+    @State private var reason = ""
+    @State private var busy = false
+    @State private var error: String?
+
+    private var approved: Bool { info.approvedByUsernames.contains(app.user?.username ?? "") }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if info.isEmergency {
+                HStack {
+                    Chip("فكّ رقبة", tone: .lock)
+                    Spacer()
+                    Text(verbatim: "\(info.approvalsCount) من \(info.approvalsNeeded) موافقات").font(Typo.body(12)).foregroundStyle(Palette.faint)
+                        .monospacedDigit().contentTransition(.numericText())
+                }
+                if let error { errorText(error) }
+                if !approved && !viewerIsGuarantor {
+                    Button("وافق على التصعيد") { Task { await approve() } }
+                        .buttonStyle(InfaqButtonStyle(variant: .emergency, fullWidth: true, loading: busy))
+                        .accessibilityIdentifier("emergency.approve")
+                }
+            } else if flagging {
+                Text("علّمها فكّ رقبة").font(Typo.display(16)).foregroundStyle(Palette.emph)
+                InfaqTextArea(label: "", text: $reason, placeholder: "سبب التصعيد — ما الذي يجعل هذه حالة فكّ رقبة؟", minHeight: 70)
+                if let error { errorText(error) }
+                HStack(spacing: 10) {
+                    Button("تأكيد التصعيد") { Task { await flag() } }
+                        .buttonStyle(InfaqButtonStyle(variant: .emergency, fullWidth: true, loading: busy))
+                        .disabled(reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .accessibilityIdentifier("emergency.confirm")
+                    Button("تراجع") { withAnimation(Motion.spring) { flagging = false } }.buttonStyle(InfaqButtonStyle(variant: .tertiary))
+                }
+            } else {
+                Button("علّمها فكّ رقبة") { withAnimation(Motion.spring) { flagging = true } }
+                    .font(Typo.body(14, .semibold)).foregroundStyle(Palette.clayInk)
+                    .padding(.horizontal, 20).frame(minHeight: 44)
+                    .overlay(RoundedRectangle(cornerRadius: Radius.button, style: .continuous).strokeBorder(Palette.clayInk, lineWidth: 1.5))
+                    .accessibilityIdentifier("emergency.flag")
+            }
+        }
+        .padding(24).frame(maxWidth: .infinity, alignment: .leading).card()
+        .animation(Motion.spring, value: error)
+    }
+
+    private func errorText(_ t: String) -> some View {
+        Text(t).font(Typo.body(12)).foregroundStyle(Palette.clayInk).frame(maxWidth: .infinity).multilineTextAlignment(.center)
+    }
+    private func flag() async {
+        let r = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !r.isEmpty else { return }
+        busy = true; error = nil
+        do { let e = try await app.services.committee.flagEmergency(caseId: caseId, reason: r); flagging = false; onChange(e) }
+        catch { self.error = "ما قدرنا نسجّل التصعيد — جرّب مرة ثانية." }
+        busy = false
+    }
+    private func approve() async {
+        busy = true; error = nil
+        do { onChange(try await app.services.committee.approveEmergency(caseId: caseId)) }
+        catch let e as ServiceError where e.code == "VERSION_CHANGED" { error = "عدّل الضامن الحالة بعد أن فتحتها. هذا نصّها الجديد: اقرأه، ثم قرّر." }
+        catch { self.error = "ما قدرنا نسجّل موافقتك — جرّب مرة ثانية." }
+        busy = false
     }
 }

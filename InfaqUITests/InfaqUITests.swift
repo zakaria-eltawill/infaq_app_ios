@@ -368,6 +368,63 @@ final class InfaqUITests: XCTestCase {
 
     // MARK: Theme
 
+    func testCommitteeApprovesGuarantorEdit() {
+        launch("-uiTestSignedIn", "-role", "COMMITTEE", "-tab", "committee")
+        XCTAssertTrue(app.staticTexts["تعديلات تنتظر قراركم"].waitForExistence(timeout: 6))
+        app.buttons.containing(NSPredicate(format: "label CONTAINS 'قارنه'")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["ما يقرؤه الأعضاء"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.staticTexts["المقترح"].firstMatch.exists)
+        snap("c1")
+        // Reject needs a reason; go back and approve instead.
+        reveal(app.buttons["change.reject"]).tap()
+        reveal(app.buttons["change.reject.send"]).tap()
+        XCTAssertTrue(app.staticTexts["اكتب السبب ولو بكلمات قليلة."].waitForExistence(timeout: 3))
+        reveal(app.buttons["change.reject.back"]).tap()
+        reveal(app.buttons["change.approve"]).tap()
+        XCTAssertTrue(app.staticTexts["اعتُمد التعديل، والحالة الآن بنصّها الجديد."].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.navigationBars["سجل التعديلات"].waitForExistence(timeout: 4))
+        snap("c2")
+    }
+
+    func testCommitteePublishesImpactStory() {
+        launch("-uiTestSignedIn", "-role", "COMMITTEE", "-tab", "committee")
+        XCTAssertTrue(app.staticTexts["قصص أثر بانتظار النشر"].waitForExistence(timeout: 6))
+        reveal(app.buttons.containing(NSPredicate(format: "label CONTAINS 'اقرأها'")).firstMatch).tap()
+        XCTAssertTrue(app.staticTexts["ما كتبه الضامن"].waitForExistence(timeout: 6))
+        snap("s1")
+        reveal(app.buttons["story.publish"]).tap()
+        XCTAssertTrue(app.staticTexts["نُشرت القصة"].waitForExistence(timeout: 6))
+        snap("s2")
+        app.buttons["story.read"].tap()
+        XCTAssertTrue(reveal(app.staticTexts["ماذا تغيّر؟"]).exists)
+    }
+
+    func testCommitteeApprovesEmergency() {
+        launch("-uiTestSignedIn", "-role", "COMMITTEE", "-tab", "committee", "-open", "review:c-r2")
+        let approve = app.buttons["emergency.approve"]
+        XCTAssertTrue(reveal(approve).exists)
+        XCTAssertTrue(app.staticTexts["1 من 2 موافقات"].exists)
+        snap("x1")
+        approve.tap()
+        // The second approval promotes the case: the escalation card goes away.
+        XCTAssertTrue(app.staticTexts["1 من 2 موافقات"].waitForNonExistence(timeout: 6))
+        XCTAssertFalse(app.buttons["emergency.approve"].exists)
+    }
+
+    func testCommitteeFlagsEmergency() {
+        launch("-uiTestSignedIn", "-role", "COMMITTEE", "-tab", "committee", "-open", "review:c-r1")
+        reveal(app.buttons["emergency.flag"]).tap()
+        let confirm = app.buttons["emergency.confirm"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 3))
+        XCTAssertFalse(confirm.isEnabled)
+        let field = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
+        field.tap(); field.typeText("Dialysis cannot wait")
+        dismissKeyboard(from: "علّمها فكّ رقبة")
+        confirm.tap()
+        XCTAssertTrue(app.staticTexts["1 من 2 موافقات"].waitForExistence(timeout: 6))
+        snap("x2")
+    }
+
     func testDarkModeSwitchPersists() {
         launch("-uiTestSignedIn", "-tab", "me")
         let toggle = reveal(app.switches["المظهر الداكن"])

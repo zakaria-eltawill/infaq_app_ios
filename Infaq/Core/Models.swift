@@ -50,6 +50,8 @@ struct CaseItem: Codable, Identifiable, Equatable {
     var guarantorFullName: String?
     var guarantorPhone: String?
     var isEmergency = false
+    /// The guarantor asked for «فكّ رقبة» (committee-visible).
+    var emergencyRequested = false
     var criticalDate: Date?
     var monthsActive: Int?
     var contributorsCount = 0
@@ -211,7 +213,7 @@ struct StoryReview: Identifiable, Equatable {
 
 struct CommitteeBoard: Equatable {
     var pending: [CaseItem]                     // SUBMITTED / UNDER_REVIEW
-    var changes: [CaseItem]                     // pending guarantor edits
+    var changes: [CaseChange]                   // pending guarantor edits
     var ownGifts: [GuarantorContribution]       // guarantors' contributions to their own cases
     var stories: [StoryReview]
     var followUps: [FollowUp]
@@ -240,4 +242,107 @@ struct CommitteeCase: Equatable {
 struct ScoreAxes: Equatable {
     var severity = 3, urgency = 3, completability = 3, alternatives = 3, empowerment = 3
     var average: Double { Double(severity + urgency + completability + alternatives + empowerment) / 5 }
+}
+
+
+// MARK: Committee: edits, emergencies, stories
+
+/// `GET cases/{id}/emergency`
+struct EmergencyInfo: Equatable {
+    var isEmergency: Bool
+    var promoted: Bool
+    var approvalsCount: Int
+    var approvalsNeeded: Int
+    var approvedByUsernames: [String]
+}
+
+/// A guarantor's edit as the committee sees it (`cases/{id}/changes`).
+struct CaseChange: Identifiable, Equatable {
+    enum Status: Equatable {
+        case pending, approved, rejected, withdrawn, applied
+        /// `yc`
+        var label: String {
+            switch self {
+            case .pending: "ينتظر قراركم"
+            case .approved: "اعتُمد"
+            case .rejected: "لم يُعتمد"
+            case .withdrawn: "لم يُنظر فيه"
+            case .applied: "قبل التقييم"
+            }
+        }
+        var tone: ChipTone {
+            switch self { case .pending: .solid; case .approved: .tint; default: .quiet }
+        }
+    }
+    var id: String
+    var caseId: String
+    var caseTitle: String
+    var status: Status
+    var changedFields: [String]
+    var before: CaseDraft
+    var after: CaseDraft
+    var proposedByName: String
+    var proposedAt: Date
+    var decidedByName: String?
+    var decidedAt: Date?
+    var reason: String?
+    var problem: String?
+    var viewerCanDecide: Bool
+
+    /// `cc`: field labels, in display order.
+    static let fieldLabels: [(String, String)] = [
+        ("track", "نوع الحالة"), ("category", "وصف الحاجة المختصر"), ("summary", "ما يقرؤه الأعضاء"),
+        ("targetAmount", "المبلغ المطلوب"), ("familySize", "عدد الأفراد"), ("criticalDate", "الموعد الحرج"),
+        ("emergencyRequested", "طلب فكّ رقبة"), ("fullName", "الاسم الكامل"), ("phone", "رقم الهاتف"),
+        ("address", "الحي والمدينة"), ("situation", "وضع أهل الحالة"), ("evidence", "الإثباتات"),
+        ("conflictOfInterest", "قريب من الدرجة الأولى"), ("conflictOfInterestNote", "صلة الضامن بأهل الحالة"),
+    ]
+    static func label(_ f: String) -> String { fieldLabels.first { $0.0 == f }?.1 ?? f }
+    /// `lc`: fields members can read; the rest are «للجنة والضامن فقط».
+    static let publicFields: Set<String> = ["track", "category", "summary", "targetAmount", "familySize", "criticalDate"]
+    /// `dc`: short values shown side by side.
+    static let shortFields: Set<String> = ["track", "category", "targetAmount", "familySize", "criticalDate", "emergencyRequested", "conflictOfInterest"]
+
+    /// `fc`: a field's value as text («لم يُكتب» when empty).
+    static func value(_ d: CaseDraft, _ f: String) -> String {
+        let none = "لم يُكتب"
+        func or(_ s: String) -> String { s.isEmpty ? none : s }
+        switch f {
+        case "track": return d.track.map { t in TrackLabel.of(t) } ?? none
+        case "category": return d.category?.label ?? none
+        case "summary": return or(d.summary)
+        case "targetAmount": return CaseDraft.parseAmount(d.amount).map { "\(Fmt.amount($0)) د.ل" } ?? none
+        case "familySize": return or(d.familySize)
+        case "criticalDate": return d.criticalDate.map(Fmt.dayMonth) ?? none
+        case "emergencyRequested": return d.urgent ? "نعم" : "لا"
+        case "conflictOfInterest": return d.closeRelative ? "نعم" : "لا"
+        case "fullName": return or(d.fullName)
+        case "phone": return or(d.phone)
+        case "address": return or(d.address)
+        case "situation": return or(d.situation)
+        case "conflictOfInterestNote": return or(d.relationship)
+        default: return none
+        }
+    }
+    /// Fields that differ between two drafts, in `cc` order.
+    static func diff(_ a: CaseDraft, _ b: CaseDraft) -> [String] {
+        fieldLabels.map(\.0).filter { f in f == "evidence" ? a.evidence != b.evidence : value(a, f) != value(b, f) }
+    }
+}
+
+/// `sc`
+enum TrackLabel {
+    static func of(_ t: Track) -> String {
+        switch t { case .financial: "حالة مالية"; case .inKind: "احتياجات عينية"; case .network: "حالة شبكة" }
+    }
+}
+
+/// `GET cases/{id}/outcome-story`
+struct OutcomeStory: Equatable {
+    var c: CaseItem
+    var notes: String
+    var guarantorName: String
+    var filedAt: Date
+    var publishedStory: String?
+    var viewerCanPublish: Bool
 }

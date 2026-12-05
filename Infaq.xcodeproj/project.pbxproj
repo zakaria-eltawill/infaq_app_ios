@@ -20,6 +20,7 @@
 		3AEA607E6639AB029E96E01E /* AuthModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4672FF0D7E6EF11FEB863FF2 /* AuthModels.swift */; };
 		3D97BE5F23DC1C0F02CF4A00 /* Alexandria-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A871075A65EEDD663B9EF037 /* Alexandria-Variable.ttf */; };
 		3DDB4F9B972A19F11CE0349B /* OFL-Alexandria.txt in Resources */ = {isa = PBXBuildFile; fileRef = 2D94CFCC466B3DB987F0E62A /* OFL-Alexandria.txt */; };
+		4103374C246D3FDD121E5757 /* CommitteeChangeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 878B17E7BFD847D7EF79B579 /* CommitteeChangeView.swift */; };
 		426CEC4707EA8E780AF6AB94 /* CaseEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13ABD31F4DCA609B7979D9B9 /* CaseEditView.swift */; };
 		47E669CA8B46C36A2A3D9DE2 /* CharterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5263ADED2CCFA472155F776D /* CharterView.swift */; };
 		4B39618BF597193BB176B9BB /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A78C9A6998A47B0B391E38FC /* OnboardingView.swift */; };
@@ -42,6 +43,7 @@
 		7DB47B1002109344F02686E8 /* ProfileResetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 234C59D3A7992782BC810518 /* ProfileResetViews.swift */; };
 		7DDCD9F51B749E6F205AFB4A /* Ayahs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33B3AE3BFB71F14CADAC21F7 /* Ayahs.swift */; };
 		858F62BE8830FC6C4A023EFC /* NotoSansArabic-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9D8C26A1BE6335942D342A22 /* NotoSansArabic-Variable.ttf */; };
+		88028AAE63B907D3B176733F /* StoryReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B44A0F2913BDC85176AB5FF /* StoryReviewView.swift */; };
 		88639B54C79CA463218C16F7 /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85B8C7AD58A0CC4452D80C25 /* Brand.swift */; };
 		89B11A9241B786A08A3DCCC2 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF165EFB9BC10C0C52E37A18 /* Models.swift */; };
 		930B5656F16A854C5B0E2DA6 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 910D2CBD57381377DBCFAE56 /* HomeView.swift */; };
@@ -97,6 +99,7 @@
 		5263ADED2CCFA472155F776D /* CharterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CharterView.swift; sourceTree = "<group>"; };
 		57F14E2CEBBE48AEEE957EDC /* NewCaseWizard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewCaseWizard.swift; sourceTree = "<group>"; };
 		59810AC9149D51492554F17C /* CasesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CasesView.swift; sourceTree = "<group>"; };
+		6B44A0F2913BDC85176AB5FF /* StoryReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryReviewView.swift; sourceTree = "<group>"; };
 		6D1152A2BF29D6F9CEA7C7A7 /* MeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeView.swift; sourceTree = "<group>"; };
 		6DC2FE9E8D918214D403CFDC /* Services.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services.swift; sourceTree = "<group>"; };
 		71B7BAE388639354159981A9 /* NotificationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationsView.swift; sourceTree = "<group>"; };
@@ -107,6 +110,7 @@
 		8225AE8A5F4BAD0910FE9013 /* Tokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tokens.swift; sourceTree = "<group>"; };
 		8496C0A54D0C7C38B83108EF /* DevMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevMenu.swift; sourceTree = "<group>"; };
 		85B8C7AD58A0CC4452D80C25 /* Brand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Brand.swift; sourceTree = "<group>"; };
+		878B17E7BFD847D7EF79B579 /* CommitteeChangeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommitteeChangeView.swift; sourceTree = "<group>"; };
 		8C6C3A5FA0E8538EB928DC18 /* CommitteeCaseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommitteeCaseView.swift; sourceTree = "<group>"; };
 		910D2CBD57381377DBCFAE56 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		952E9E6B154B88447493F130 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -182,7 +186,9 @@
 			isa = PBXGroup;
 			children = (
 				8C6C3A5FA0E8538EB928DC18 /* CommitteeCaseView.swift */,
+				878B17E7BFD847D7EF79B579 /* CommitteeChangeView.swift */,
 				B9AB8AA4B6D3C5DA5B698744 /* CommitteeView.swift */,
+				6B44A0F2913BDC85176AB5FF /* StoryReviewView.swift */,
 			);
 			path = Committee;
 			sourceTree = "<group>";
@@ -492,6 +498,7 @@
 				15D707352025A64696E7E84F /* CasesView.swift in Sources */,
 				47E669CA8B46C36A2A3D9DE2 /* CharterView.swift in Sources */,
 				60043FBBFD2E8A9ED36264F7 /* CommitteeCaseView.swift in Sources */,
+				4103374C246D3FDD121E5757 /* CommitteeChangeView.swift in Sources */,
 				BB4BC27BC538FCC8ED7C8396 /* CommitteeView.swift in Sources */,
 				2447BC332513F5F972D5B022 /* CompletionView.swift in Sources */,
 				25FFCDCC0F4D812BBF1AAE32 /* ContributionSheet.swift in Sources */,
@@ -517,6 +524,7 @@
 				54AE2CEBDC06E547D6F40149 /* ShellView.swift in Sources */,
 				F7F49DC2FB536501805A1476 /* SplashAndLogin.swift in Sources */,
 				BDBE617D9DAA6A0E4B4C5FDC /* SplashView.swift in Sources */,
+				88028AAE63B907D3B176733F /* StoryReviewView.swift in Sources */,
 				C8EA7F3E590B4CD7D0DAFFE1 /* Tokens.swift in Sources */,
 				9B5E011CF8A302A946A78CFE /* Typography.swift in Sources */,
 			);

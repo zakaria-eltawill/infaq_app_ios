@@ -17,7 +17,11 @@ struct CommitteeView: View {
             if let b = board {
                 if !b.changes.isEmpty {
                     section("تعديلات تنتظر قراركم", "يبقى النص الذي قيّمتموه منشورًا حتى تعتمدوا الجديد.") {
-                        ForEach(b.changes) { c in linkRow(title: c.title, sub: nil, action: "قارنه", mine: isMine(c)) {} }
+                        ForEach(b.changes) { c in
+                            linkRow(title: c.caseTitle,
+                                    sub: [c.proposedByName, Fmt.relative(c.proposedAt), c.changedFields.map(CaseChange.label).joined(separator: "، ")].joined(separator: " · "),
+                                    action: "قارنه", mine: !c.viewerCanDecide) { app.push(.committeeChange(c.caseId)) }
+                        }
                     }
                 }
                 if !b.ownGifts.isEmpty {
@@ -30,7 +34,7 @@ struct CommitteeView: View {
                 if !b.stories.isEmpty {
                     section("قصص أثر بانتظار النشر", "اقرأها قبل الدائرة: لا اسم، ولا مبلغ، ولا ما يكشف أهل الحالة.") {
                         ForEach(b.stories) { s in
-                            linkRow(title: s.c.title, sub: "كتبها \(s.guarantorName) · \(Fmt.relative(s.filedAt))", action: "اقرأها", mine: isMine(s.c)) {}
+                            linkRow(title: s.c.title, sub: "كتبها \(s.guarantorName) · \(Fmt.relative(s.filedAt))", action: "اقرأها", mine: isMine(s.c)) { app.push(.committeeStory(s.c.id)) }
                         }
                     }
                 }
@@ -104,7 +108,7 @@ struct CommitteeView: View {
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(Typo.body(16, .semibold)).foregroundStyle(Palette.ink).lineLimit(2).multilineTextAlignment(.leading)
-                    if let sub { Text(sub).font(Typo.body(14)).foregroundStyle(Palette.faint) }
+                    if let sub { Text(verbatim: sub).font(Typo.body(14)).foregroundStyle(Palette.faint).multilineTextAlignment(.leading) }
                 }
                 Spacer()
                 if mine { Chip("أنت ضامنها", tone: .quiet) } else { Text(action).font(Typo.body(15, .semibold)).foregroundStyle(Palette.accent) }
@@ -130,7 +134,7 @@ struct PendingCard: View {
                     .font(Typo.body(12)).foregroundStyle(Palette.faint).fixedSize()
             }
             Text("الضامن: \(c.guarantorName)").font(Typo.body(12)).foregroundStyle(Palette.faint)
-            if c.isEmergency { Chip("يطلب فكّ رقبة", tone: .lock).padding(.top, 2) }
+            if c.emergencyRequested && !c.isEmergency { Chip("يطلب فكّ رقبة", tone: .lock).padding(.top, 2) }
         }
         .padding(.horizontal, 24).padding(.vertical, 20).frame(maxWidth: .infinity, alignment: .leading).card()
     }

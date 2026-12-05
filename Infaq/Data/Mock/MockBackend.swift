@@ -93,18 +93,19 @@ final class MockBackend: AuthService, CaseService, ContributionService, CircleSe
     // MARK: Cases
     private var all: [CaseItem] {
         guard scenario == .active else { return [] }
-        return [Self.focusCase, Self.queue1, Self.queue2, Self.network1, Self.network2, Self.closed1, Self.delivering1].map { overrides[$0.id] ?? $0 }
+        let promoted = [Self.review2, Self.review1].compactMap { overrides[$0.id] }.filter { ![.submitted, .underReview, .rejected].contains($0.status) }
+        return [Self.focusCase, Self.queue1, Self.queue2, Self.network1, Self.network2, Self.closed1, Self.closed2, Self.delivering1].map { overrides[$0.id] ?? $0 } + promoted
     }
     /// Cases only the committee (and their guarantor) can see.
     private var reviewCases: [CaseItem] {
         guard scenario == .active else { return [] }
-        return [Self.review2, Self.review1].map { overrides[$0.id] ?? $0 }
+        return [Self.review2, Self.review1].map { overrides[$0.id] ?? $0 }.filter { [.submitted, .underReview, .rejected].contains($0.status) }
     }
     /// In-memory writes (mock only — nothing leaves the device).
     private var overrides: [String: CaseItem] = [:]
     private var scored: [String: Date] = [:]
     private var delivery: [String: (String, Date, String?)] = [:]
-    private var pendingStories: [String: String] = [:]
+    private var pendingStories: [String: (String, Date)] = [MockBackend.closed2.id: (MockBackend.closed2Notes, MockBackend.date(-2))]
     private var offered: Set<String> = []
     /// Cases submitted from the wizard (mock only).
     private(set) var submittedCases: [CaseDraft] = []
@@ -150,9 +151,18 @@ final class MockBackend: AuthService, CaseService, ContributionService, CircleSe
         guard version == s.version else { throw ServiceError(status: 409, code: "VERSION_CHANGED") }
         if s.trackLocked && d.track != s.content.track { throw ServiceError(status: 400, code: "TRACK_LOCKED") }
         var clean = d; clean.newEvidence = nil
+        let name = user.fullNameAr ?? user.username
+        let title = all.first { $0.id == caseId }?.title ?? ""
+        caseChanges.removeAll { $0.caseId == caseId && $0.status == .pending }
         if s.needsApproval {
             s.pending = PendingEdit(id: "e\(s.version)", proposedAt: .now, content: clean)
+            caseChanges.insert(CaseChange(id: "ch-\(caseId)-\(s.version)", caseId: caseId, caseTitle: title, status: .pending,
+                changedFields: CaseChange.diff(s.content, clean), before: s.content, after: clean, proposedByName: name,
+                proposedAt: .now, viewerCanDecide: false), at: 0)
         } else {
+            caseChanges.insert(CaseChange(id: "ch-\(caseId)-\(s.version)", caseId: caseId, caseTitle: title, status: .applied,
+                changedFields: CaseChange.diff(s.content, clean), before: s.content, after: clean, proposedByName: name,
+                proposedAt: .now, viewerCanDecide: false), at: 0)
             s.content = clean; s.lastDecision = nil
         }
         s.version += 1
@@ -163,6 +173,7 @@ final class MockBackend: AuthService, CaseService, ContributionService, CircleSe
         var s = try await content(caseId: caseId)
         s.pending = nil
         edits[caseId] = s
+        if let i = caseChanges.firstIndex(where: { $0.caseId == caseId && $0.status == .pending }) { caseChanges[i].status = .withdrawn }
     }
     func hasPendingEdit(_ caseId: String) -> Bool { edits[caseId]?.pending != nil }
 
@@ -244,6 +255,29 @@ final class MockBackend: AuthService, CaseService, ContributionService, CircleSe
         familySize: 3, targetAmount: 5000, confirmedAmount: 5000, guarantorUsername: "huda", guarantorFullName: "هدى بن علي",
         monthsActive: 1, contributorsCount: 11, membersCount: 18, deliveryReferenceCode: "DLV-82QX",
         outcomeStory: "أنهى الطفل جلسات العلاج، وعاد يمشي إلى مدرسته بنفسه.", createdAt: date(-60), closedAt: date(-15))
+    static let closed2 = CaseItem(id: "c-done2", status: .closed, track: .inKind, category: .poorFamily, summary: "أثاث وأجهزة أساسية لأسرة انتقلت إلى بيت جديد.",
+        familySize: 6, guarantorUsername: "omar", guarantorFullName: "عمر الفيتوري",
+        monthsActive: 1, contributorsCount: 8, membersCount: 18, deliveryReferenceCode: "DLV-4K7M", createdAt: date(-50), closedAt: date(-2))
+    static let closed2Notes = "استقرّت الأسرة في البيت الجديد، وصار للأطفال مكان للنوم والمذاكرة. اشترينا الثلاجة من محل أبو بكر في سوق الجمعة، والأم تقول إنها أول مرة منذ سنتين تطبخ لأسبوع كامل."
+    static let closed1Notes = "أنهى الطفل جلسات العلاج الطبيعي في مركز الشفاء، وعاد يمشي إلى مدرسته بنفسه."
+    /// Sample edits for the committee (mock data).
+    static let seedChanges: [CaseChange] = {
+        var before = CaseDraft(); before.track = .financial; before.category = .debt; before.summary = queue1.summary
+        before.amount = "4500"; before.familySize = "5"; before.fullName = "خديجة ر."; before.phone = "0923456789"
+        before.address = "حي الزهور، طرابلس"; before.situation = "أرملة تعيل أربعة أبناء، وتراكم الإيجار ستة أشهر."; before.evidence = ["عقد الإيجار"]
+        before.relationship = "جارتي منذ سنوات."
+        var after = before
+        after.summary = "دين إيجار متراكم لستة أشهر يهدد بإخلاء أسرة من بيتها قبل نهاية الشهر."
+        after.amount = "5200"; after.evidence = ["عقد الإيجار", "إنذار الإخلاء من المالك"]
+        var older = before; older.summary = "دين إيجار يهدد أسرة بالإخلاء."
+        return [
+            CaseChange(id: "ch-q1-2", caseId: queue1.id, caseTitle: queue1.title, status: .pending, changedFields: CaseChange.diff(before, after),
+                       before: before, after: after, proposedByName: "هدى بن علي", proposedAt: date(-1), viewerCanDecide: true),
+            CaseChange(id: "ch-q1-1", caseId: queue1.id, caseTitle: queue1.title, status: .approved, changedFields: CaseChange.diff(older, before),
+                       before: older, after: before, proposedByName: "هدى بن علي", proposedAt: date(-9),
+                       decidedByName: "سامي الورفلي", decidedAt: date(-8), viewerCanDecide: false),
+        ]
+    }()
     static let delivering1 = CaseItem(id: "c-g1", status: .delivering, track: .financial, category: .poorFamily,
         summary: "إيجار ثلاثة أشهر وفواتير كهرباء متأخرة لأسرة فقدت معيلها.",
         familySize: 5, targetAmount: 3000, confirmedAmount: 3000, guarantorUsername: "adam", guarantorFullName: "آدم عبدالله",
@@ -253,7 +287,7 @@ final class MockBackend: AuthService, CaseService, ContributionService, CircleSe
         familySize: 4, targetAmount: 6000, guarantorUsername: "huda", guarantorFullName: "هدى بن علي", createdAt: date(-3))
     static let review2 = CaseItem(id: "c-r2", status: .submitted, track: .financial, category: .debt,
         summary: "دين مستحق خلال أسبوعين، وصاحبه مهدد بالحبس إن لم يُسدَّد.",
-        familySize: 3, targetAmount: 2500, guarantorUsername: "omar", guarantorFullName: "عمر الفيتوري", isEmergency: true, createdAt: date(-1))
+        familySize: 3, targetAmount: 2500, guarantorUsername: "omar", guarantorFullName: "عمر الفيتوري", emergencyRequested: true, createdAt: date(-1))
 
     // MARK: Guarantor (sample names are mock data)
     private var confirmed: [String: Double?] = [:]
@@ -299,8 +333,11 @@ final class MockBackend: AuthService, CaseService, ContributionService, CircleSe
         try await wait()
         guard scenario == .active else { return CommitteeBoard(pending: [], changes: [], ownGifts: [], stories: [], followUps: []) }
         let d = overrides[Self.delivering1.id] ?? Self.delivering1
-        return CommitteeBoard(pending: reviewCases.filter { [.submitted, .underReview].contains($0.status) }, changes: [], ownGifts: [ownGift],
-                              stories: d.status == .closed ? [StoryReview(c: d, guarantorName: d.guarantorName, filedAt: .now)] : [],
+        let a = all
+        let stories = pendingStories.compactMap { id, v in a.first { $0.id == id }.map { StoryReview(c: $0, guarantorName: $0.guarantorName, filedAt: v.1) } }
+            .sorted { $0.filedAt > $1.filedAt }
+        return CommitteeBoard(pending: reviewCases.filter { [.submitted, .underReview].contains($0.status) },
+                              changes: caseChanges.filter { $0.status == .pending }, ownGifts: [ownGift], stories: stories,
                               followUps: d.status == .delivering ? [FollowUp(c: d, daysSinceFunded: 5, isOverdue: false)] : [])
     }
     func committeeCase(id: String) async throws -> CommitteeCase {
@@ -340,6 +377,94 @@ final class MockBackend: AuthService, CaseService, ContributionService, CircleSe
         overrides[caseId] = c
     }
 
+    // MARK: Committee — emergencies, focus, edits, stories
+    private var emergencies: [String: EmergencyInfo] = [
+        MockBackend.review2.id: EmergencyInfo(isEmergency: true, promoted: false, approvalsCount: 1, approvalsNeeded: 2, approvedByUsernames: ["sami"]),
+    ]
+    private func caseFor(_ id: String) throws -> CaseItem {
+        guard let c = (reviewCases + all).first(where: { $0.id == id }) else { throw ServiceError(status: 404) }
+        return c
+    }
+    func emergency(caseId: String) async throws -> EmergencyInfo? {
+        let c = try caseFor(caseId)
+        return emergencies[caseId] ?? EmergencyInfo(isEmergency: c.isEmergency, promoted: c.isEmergency, approvalsCount: 0, approvalsNeeded: 2, approvedByUsernames: [])
+    }
+    func flagEmergency(caseId: String, reason: String) async throws -> EmergencyInfo {
+        try await wait()
+        _ = try caseFor(caseId)
+        let e = EmergencyInfo(isEmergency: true, promoted: false, approvalsCount: 1, approvalsNeeded: 2, approvedByUsernames: [user.username])
+        emergencies[caseId] = e
+        return e
+    }
+    func approveEmergency(caseId: String) async throws -> EmergencyInfo {
+        try await wait()
+        var c = try caseFor(caseId)
+        guard var e = emergencies[caseId], !e.approvedByUsernames.contains(user.username) else { throw ServiceError(status: 400) }
+        e.approvedByUsernames.append(user.username); e.approvalsCount += 1
+        if e.approvalsCount >= e.approvalsNeeded { e.promoted = true; c.isEmergency = true; overrides[caseId] = c }
+        emergencies[caseId] = e
+        return e
+    }
+    func demoteFocus(caseId: String) async throws {
+        try await wait()
+        guard var c = all.first(where: { $0.id == caseId }), c.status == .focus, c.confirmedAmount == 0 else { throw ServiceError(status: 400) }
+        c.status = .approved; overrides[caseId] = c
+    }
+    func publishFocus(caseId: String) async throws {
+        try await wait()
+        guard all.first(where: { $0.status == .focus }) == nil else { throw ServiceError(status: 400) }
+        var c = try caseFor(caseId)
+        guard c.status == .approved else { throw ServiceError(status: 400) }
+        c.status = .focus; c.queuePosition = nil; c.monthsActive = 1; overrides[caseId] = c
+    }
+    func moveToDelivery(caseId: String) async throws {
+        try await wait()
+        var c = try caseFor(caseId)
+        guard c.status == .focus else { throw ServiceError(status: 400) }
+        c.status = .delivering; c.deliveryDueAt = Self.date(14); overrides[caseId] = c
+    }
+    private var caseChanges: [CaseChange] = MockBackend.seedChanges
+    func changes(caseId: String) async throws -> [CaseChange] {
+        try await wait()
+        let c = try caseFor(caseId)
+        return caseChanges.filter { $0.caseId == caseId }.map { var x = $0; x.caseTitle = c.title; return x }
+    }
+    func approveChange(id: String) async throws {
+        try await wait()
+        guard let i = caseChanges.firstIndex(where: { $0.id == id }), caseChanges[i].status == .pending else { throw ServiceError(status: 409) }
+        caseChanges[i].status = .approved; caseChanges[i].decidedByName = user.fullNameAr ?? user.username; caseChanges[i].decidedAt = .now
+        let a = caseChanges[i].after
+        if var c = (reviewCases + all).first(where: { $0.id == caseChanges[i].caseId }) {
+            c.summary = a.summary; if let cat = a.category { c.category = cat }
+            if let v = CaseDraft.parseAmount(a.amount) { c.targetAmount = v }
+            c.familySize = Int(a.familySize)
+            overrides[c.id] = c
+        }
+    }
+    func rejectChange(id: String, reason: String) async throws {
+        try await wait()
+        guard let i = caseChanges.firstIndex(where: { $0.id == id }), caseChanges[i].status == .pending else { throw ServiceError(status: 409) }
+        caseChanges[i].status = .rejected; caseChanges[i].reason = reason
+        caseChanges[i].decidedByName = user.fullNameAr ?? user.username; caseChanges[i].decidedAt = .now
+    }
+    private var publishedStories: [String: String] = [:]
+    func story(caseId: String) async throws -> OutcomeStory {
+        try await wait()
+        guard let c = all.first(where: { $0.id == caseId }), c.status == .closed else { throw ServiceError(status: 404) }
+        let pending = pendingStories[caseId]
+        let notes = pending?.0 ?? Self.closed1Notes
+        return OutcomeStory(c: c, notes: notes, guarantorName: c.guarantorName, filedAt: pending?.1 ?? c.closedAt ?? .now,
+                            publishedStory: publishedStories[caseId] ?? c.outcomeStory, viewerCanPublish: c.guarantorUsername != user.username)
+    }
+    func publishStory(caseId: String, text: String) async throws {
+        try await wait()
+        guard var c = all.first(where: { $0.id == caseId }) else { throw ServiceError(status: 404) }
+        guard c.guarantorUsername != user.username else { throw ServiceError(status: 403) }
+        c.outcomeStory = text; overrides[caseId] = c
+        publishedStories[caseId] = text
+        pendingStories[caseId] = nil
+    }
+
     // MARK: Guarantor reports
     func submitDelivery(caseId: String, notes: String, deliveredOn: Date, receiptNumber: String?) async throws {
         try await wait()
@@ -355,7 +480,7 @@ final class MockBackend: AuthService, CaseService, ContributionService, CircleSe
         guard var c = all.first(where: { $0.id == caseId }), c.status == .resolved else { throw ServiceError(status: 400) }
         c.status = .closed
         c.outcomeStory = nil          // published only after committee review («تراجعه اللجنة قبل نشره في الأرشيف.»)
-        pendingStories[caseId] = story
+        pendingStories[caseId] = (story, .now)
         c.closedAt = .now
         overrides[caseId] = c
     }
