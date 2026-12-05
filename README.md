@@ -118,6 +118,7 @@ Fifteen flows, all against the mock:
 - the new-case wizard, all five steps through the two-second hold, then «ضماناتي»
 - the wizard blocked at the guarantee limit
 - a case edit sent to the committee, then withdrawn
+- editing the bank account (IBAN shape and checksum)
 - the committee approving a guarantor's edit, publishing an impact story, flagging and approving an emergency
 - tabs and case segments
 - the contribution sheet
@@ -139,13 +140,12 @@ Built:
 - ledger
 - my circle and the charter sheet
 - notifications
-- the guarantor's cases (confirmations, offers, bank account), delivery and impact reports
+- the guarantor's cases (confirmations, offers, bank account with editing and IBAN checks), delivery and impact reports
 - the completion ceremony
 - the committee board and case review (scoring, decision, emergency escalation, publishing or demoting the focus case, moving a case to delivery)
 - committee review of guarantors' edits (word-level diff) and of impact stories
 
 Not yet ported (see `docs/SCREENS.md`):
-- editing the bank account
 - admin
 
 Screens that aren't built show a developer-only `TODO` marker. They contain no product copy.

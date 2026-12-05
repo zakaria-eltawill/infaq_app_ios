@@ -5,7 +5,6 @@ struct GuarantorView: View {
     @Environment(AppState.self) private var app
     @State private var items: [Guarantee]?
     @State private var failed = false
-    @State private var bank: BankAccount??
 
     /// `bu`: active statuses, in this order.
     private static let active: [CaseStatus] = [.focus, .delivering, .resolved, .approved, .underReview, .submitted]
@@ -36,7 +35,7 @@ struct GuarantorView: View {
             }
             if items != nil {
                 RoleSteps(current: step, network: allNetwork)
-                if !allNetwork { BankCard(account: bank) }
+                if !allNetwork { BankCard() }
                 if !past.isEmpty { PastCases(cases: past.map(\.c)) }
             }
         }
@@ -46,7 +45,6 @@ struct GuarantorView: View {
 
     private func load() async {
         do { items = try await app.services.guarantor.guarantees(); failed = false } catch { failed = true }
-        bank = .some(try? await app.services.guarantor.bankAccount())
     }
 }
 
@@ -361,43 +359,6 @@ struct RoleSteps: View {
             }
         }
         .padding(.horizontal, 22).padding(.vertical, 20).frame(maxWidth: .infinity, alignment: .leading).card()
-    }
-}
-
-/// «حسابك المصرفي» (`vu`) — read view. (Editing form arrives with the guarantor flows.)
-struct BankCard: View {
-    let account: BankAccount??
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("حسابك المصرفي").font(Typo.display(19)).foregroundStyle(Palette.emph)
-                Spacer()
-                Button("غيّره") {}.font(Typo.body(15, .semibold)).foregroundStyle(Palette.accent).accessibilityLabel("غيّر حسابك المصرفي")
-            }
-            switch account {
-            case .none:
-                VStack(spacing: 12) { Skeleton(height: 44, radius: Radius.field); Skeleton(height: 44, radius: Radius.field) }
-                    .accessibilityElement().accessibilityLabel("نفتح بيانات حسابك")
-            case .some(.none):
-                Text("بدونه لا يستطيع الأعضاء المساهمة بتحويل مصرفي.").font(Typo.body(15)).foregroundStyle(Palette.muted)
-            case .some(.some(let a)):
-                VStack(alignment: .leading, spacing: 12) {
-                    field("المصرف", a.bankName)
-                    field("صاحب الحساب", a.holderName)
-                    field("رقم الحساب", a.accountNumber, mono: true)
-                    if let iban = a.iban { field("الآيبان", iban, mono: true) }
-                }
-            }
-            LockNote("يُحفظ مشفّرًا، ويظهر للأعضاء حين تكون حالتك مفتوحة للمساهمة.")
-        }
-        .padding(.horizontal, 22).padding(.vertical, 20).frame(maxWidth: .infinity, alignment: .leading).card()
-    }
-    private func field(_ k: String, _ v: String, mono: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(k).font(Typo.body(13)).foregroundStyle(Palette.faint)
-            Text(v).font(mono ? Typo.figure(16) : Typo.body(16)).foregroundStyle(Palette.ink).textSelection(.enabled)
-                .environment(\.layoutDirection, mono ? .leftToRight : .rightToLeft)
-        }
     }
 }
 

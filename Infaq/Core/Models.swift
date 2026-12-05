@@ -193,6 +193,14 @@ struct BankAccount: Codable, Equatable {
     var holderName: String
     var accountNumber: String
     var iban: String?
+    /// Missing bank or holder: «أكمل اسم المصرف وصاحب الحساب…».
+    var isIncomplete: Bool { bankName.isEmpty || holderName.isEmpty }
+}
+
+/// `GET users/me/bank-account`: the details (if any) and the banks to choose from.
+struct BankAccountInfo: Equatable {
+    var details: BankAccount?
+    var banks: [String]
 }
 
 // MARK: Committee (`/committee`)

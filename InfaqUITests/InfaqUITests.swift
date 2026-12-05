@@ -425,6 +425,29 @@ final class InfaqUITests: XCTestCase {
         snap("x2")
     }
 
+    func testBankAccountEditChecksIban() {
+        launch("-uiTestSignedIn", "-tab", "me", "-open", "guarantor")
+        reveal(app.buttons["bank.edit"]).tap()
+        let iban = reveal(app.textFields["field.الآيبان (إن وُجد)"])
+        iban.tap(); iban.typeText("LY12")
+        dismissKeyboard(from: "اتركه فارغًا إن لم يعطك المصرف واحدًا.")
+        reveal(app.buttons["bank.save"]).tap()
+        XCTAssertTrue(app.staticTexts["الآيبان الليبي يبدأ بـ LY وبعده 23 رقمًا."].waitForExistence(timeout: 3))
+        // Right shape, wrong check digits → the server rejects it.
+        iban.doubleTap(); iban.typeText("LY00002048010000001234567")
+        dismissKeyboard(from: "اسم المصرف")
+        reveal(app.buttons["bank.save"]).tap()
+        XCTAssertTrue(app.staticTexts["في هذا الآيبان رقم غير صحيح. راجعه حرفًا حرفًا."].waitForExistence(timeout: 6))
+        snap("b1")
+        iban.doubleTap(); iban.typeText("LY67002048010000001234567")
+        snap("b1b")
+        dismissKeyboard(from: "اسم المصرف")
+        reveal(app.buttons["bank.save"]).tap()
+        XCTAssertTrue(app.staticTexts["الآيبان"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["bank.edit"].exists)
+        snap("b2")
+    }
+
     func testDarkModeSwitchPersists() {
         launch("-uiTestSignedIn", "-tab", "me")
         let toggle = reveal(app.switches["المظهر الداكن"])

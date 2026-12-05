@@ -70,7 +70,9 @@ protocol NotificationService {
 
 protocol GuarantorService {
     func guarantees() async throws -> [Guarantee]
-    func bankAccount() async throws -> BankAccount?
+    func bankAccount() async throws -> BankAccountInfo
+    /// `PATCH users/me/bank-account` — 400 when the IBAN does not check out.
+    func saveBankAccount(_ a: BankAccount) async throws
     /// `POST contributions/{id}/confirm` — `amount` only when what arrived differs.
     func confirm(contributionId: String, amount: Double?) async throws
     /// `POST cases/{id}/delivery-report`

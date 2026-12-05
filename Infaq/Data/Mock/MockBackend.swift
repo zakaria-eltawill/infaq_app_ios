@@ -314,9 +314,27 @@ final class MockBackend: AuthService, CaseService, ContributionService, CircleSe
                       ] : [])
         }
     }
-    func bankAccount() async throws -> BankAccount? {
+    func bankAccount() async throws -> BankAccountInfo {
         try await wait()
-        return BankAccount(bankName: "مصرف الجمهورية", holderName: "آدم عبدالله", accountNumber: "0012345678901", iban: nil)
+        return BankAccountInfo(details: bank, banks: Self.banks)
+    }
+    /// Sample bank list (the live list comes from the API).
+    static let banks = ["مصرف الجمهورية", "مصرف الوحدة", "مصرف التجارة والتنمية", "مصرف شمال أفريقيا", "المصرف التجاري الوطني", "مصرف الصحارى"]
+    private var bank: BankAccount? = BankAccount(bankName: "مصرف الجمهورية", holderName: "آدم عبدالله", accountNumber: "0012345678901", iban: nil)
+    func saveBankAccount(_ a: BankAccount) async throws {
+        try await wait()
+        if let iban = a.iban, !Self.ibanChecks(iban) { throw ServiceError(status: 400) }
+        bank = a
+    }
+    /// ISO 13616 mod-97 check (the server's IBAN validation).
+    static func ibanChecks(_ iban: String) -> Bool {
+        let s = Array(iban.dropFirst(4) + iban.prefix(4))
+        var rem = 0
+        for ch in s {
+            guard let v = ch.isNumber ? ch.wholeNumberValue : (ch.asciiValue.map { Int($0) - 55 }) else { return false }
+            for d in String(v) { rem = (rem * 10 + d.wholeNumberValue!) % 97 }
+        }
+        return rem == 1
     }
     func confirm(contributionId: String, amount: Double?) async throws {
         try await wait()

@@ -50,6 +50,7 @@
 		95B47482EBC777F329E5E0C4 /* MockBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09C8FF7BC99D6244A76F532C /* MockBackend.swift */; };
 		9B5E011CF8A302A946A78CFE /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = C010588D2DE532D391996D41 /* Typography.swift */; };
 		AD3A569B27B4387BC7D8CB40 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A6F43D53001D10A7AB7074C /* AppState.swift */; };
+		B3DC0B1931EA5A5B4A7F3348 /* BankAccountCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8E8901A91E9DEB9AB5B6BE1 /* BankAccountCard.swift */; };
 		BB4BC27BC538FCC8ED7C8396 /* CommitteeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9AB8AA4B6D3C5DA5B698744 /* CommitteeView.swift */; };
 		BDBE617D9DAA6A0E4B4C5FDC /* SplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E41A9A46878427856E124C9 /* SplashView.swift */; };
 		C1B68B5F9156E94EAF4FFF49 /* InfaqApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A946608840F2CCCED0BC34A /* InfaqApp.swift */; };
@@ -128,6 +129,7 @@
 		C281F09F654DD8A1B050F8F5 /* Formatters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Formatters.swift; sourceTree = "<group>"; };
 		E01CD66952C87736F7621539 /* AuthComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthComponents.swift; sourceTree = "<group>"; };
 		E41DD8FE8B710DC102CCFB1C /* Infaq.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Infaq.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E8E8901A91E9DEB9AB5B6BE1 /* BankAccountCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankAccountCard.swift; sourceTree = "<group>"; };
 		EF5B78084B5A501AB44F6035 /* Basics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Basics.swift; sourceTree = "<group>"; };
 		F0B97FD33F210A59F56DFBFA /* SplashAndLogin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplashAndLogin.swift; sourceTree = "<group>"; };
 		F74CB67E5C80D5D2525E3075 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -340,6 +342,7 @@
 		D8497534E06FA1EFA08E53C0 /* Guarantor */ = {
 			isa = PBXGroup;
 			children = (
+				E8E8901A91E9DEB9AB5B6BE1 /* BankAccountCard.swift */,
 				1C7DD7C4ECCF24F0A6CF298F /* CompletionView.swift */,
 				36A2156AC567731410DD40B6 /* GuarantorView.swift */,
 				B9CEA31FB9D996FD5C5A0D60 /* ReportViews.swift */,
@@ -489,6 +492,7 @@
 				316E6E2B033FE3650375E964 /* AuthComponents.swift in Sources */,
 				3AEA607E6639AB029E96E01E /* AuthModels.swift in Sources */,
 				7DDCD9F51B749E6F205AFB4A /* Ayahs.swift in Sources */,
+				B3DC0B1931EA5A5B4A7F3348 /* BankAccountCard.swift in Sources */,
 				F379467FE5EE3DDC1E50DD52 /* Basics.swift in Sources */,
 				88639B54C79CA463218C16F7 /* Brand.swift in Sources */,
 				32E65005F7B5CC0B755D4386 /* CaseDetailView.swift in Sources */,
